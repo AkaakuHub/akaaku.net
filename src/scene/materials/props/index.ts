@@ -1,7 +1,6 @@
 import { Vector2 } from "three";
 import type { MaterialLibrary } from "../library";
 import { physicalSurface, scannedSurface } from "../surface";
-import { bookLabelMaterial, pageEdgeMaterial } from "./books";
 import { thinGlassMaterial } from "./glass";
 
 export function createPropMaterials(maps: MaterialLibrary) {
@@ -37,8 +36,6 @@ export function createPropMaterials(maps: MaterialLibrary) {
       normalScale: new Vector2(0.1, 0.1),
     }),
     felt: cloth("#3d453e"),
-    bookLabels: bookLabelMaterial(maps.paper),
-    pageEdges: pageEdgeMaterial(maps.paper),
     paper: scannedSurface(maps.paper, {
       color: "#f2ebda",
       normalScale: new Vector2(0.12, 0.12),

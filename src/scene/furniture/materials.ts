@@ -3,6 +3,7 @@ import { Vector2 } from "three";
 import { scannedSurface } from "../materials/surface";
 import type { MetalMaterials } from "../materials/metal";
 import type { PropMaterials } from "../materials/props";
+import { bookLabelMaterial, pageEdgeMaterial } from "../materials/props/books";
 
 export function createFurnitureMaterials(
   maps: MaterialLibrary,
@@ -21,6 +22,8 @@ export function createFurnitureMaterials(
     graphite: metals.graphite,
     rubber: metals.rubber,
     ...props,
+    bookLabels: bookLabelMaterial(maps.paper),
+    pageEdges: pageEdgeMaterial(maps.paper),
   };
 }
 

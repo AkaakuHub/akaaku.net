@@ -23,6 +23,7 @@ function isMonitor(object: Object3D | undefined): object is Mesh<PlaneGeometry, 
 export async function assembleClubroom(
   scene: Scene,
   materials: MaterialLibrary,
+  paperReady: Promise<ImageBitmap>,
   printedNotices: ReturnType<typeof printInitialNotices>,
   headingFontReady: Promise<void>,
   batchStaticMeshes: (scene: Scene, preserved: ReadonlySet<Object3D>) => Promise<void>,
@@ -31,7 +32,9 @@ export async function assembleClubroom(
   performance.mark("room-geometry-start");
   const metals = createMetalMaterials(materials);
   const props = createPropMaterials(materials);
-  scene.add(createRoom(materials, metals, props), createFurniture(materials, metals, props));
+  scene.add(createRoom(materials, metals, props));
+  await paperReady;
+  scene.add(createFurniture(materials, metals, props));
   performance.mark("room-models-ready");
   const [printed] = await Promise.all([printedNotices, headingFontReady]);
   const board = createBoard(metals, materials.paper, props, printer, printed);

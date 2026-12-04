@@ -81,17 +81,15 @@ export async function startRoom(
     avatarReady,
     boardLoader.takeReady,
   );
-  const clubroomReady = paperReady.then(async () => {
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    return assembleClubroom(
-      scene,
-      materials,
-      printedNotices,
-      fontsReady,
-      batchStaticMeshes,
-      printer,
-    );
-  });
+  const clubroomReady = assembleClubroom(
+    scene,
+    materials,
+    paperReady,
+    printedNotices,
+    fontsReady,
+    batchStaticMeshes,
+    printer,
+  );
   const [
     renderer,
     initialWeather,
