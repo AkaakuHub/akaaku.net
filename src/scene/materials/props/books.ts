@@ -8,7 +8,7 @@ export function bookLabelMaterial(paper: PbrMaps) {
   if (!stock) throw new Error("背表紙の画像が準備されていません。");
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1024;
-  const context = canvas.getContext("2d");
+  const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) throw new Error("本の背表紙を描画できませんでした。");
   const titles = [
     "回路",
