@@ -1,13 +1,13 @@
 import { noticeMaterial } from "../lighting/notice-light";
-import type { DataTexture } from "three";
+import type { Texture } from "three";
 import type { PbrMaps } from "../materials/library";
 import { DoubleSide, Mesh, MeshStandardMaterial, PlaneGeometry, Vector2 } from "three";
 
-import { textureFromPixels } from "../materials/printed-texture";
+import { textureFromBitmap } from "../materials/printed-texture";
 import type { PrintedPaper } from "./printing/protocol";
 
-function printedTexture(print: PrintedPaper): DataTexture {
-  const texture = textureFromPixels(print.pixels, print.width, print.height);
+function printedTexture(print: PrintedPaper): Texture<ImageBitmap> {
+  const texture = textureFromBitmap(print.bitmap);
   texture.anisotropy = 8;
   return texture;
 }

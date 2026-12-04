@@ -2,9 +2,7 @@ import type { PaperLink } from "../paper-links";
 import type { BoardNotice } from "../notices";
 
 export interface PrintedPaper {
-  width: number;
-  height: number;
-  pixels: Uint8Array<ArrayBuffer>;
+  bitmap: ImageBitmap;
   links: readonly PaperLink[];
 }
 

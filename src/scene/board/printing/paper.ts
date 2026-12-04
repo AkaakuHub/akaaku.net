@@ -20,7 +20,7 @@ export function printPaper(
   const density = 2048 / Math.max(sheetWidth, sheetHeight);
   canvas.width = Math.round(sheetWidth * density);
   canvas.height = Math.round(sheetHeight * density);
-  const context = canvas.getContext("2d", { willReadFrequently: true });
+  const context = canvas.getContext("2d");
   if (!context) throw new Error("掲示用紙を描画できませんでした。");
   const width = canvas.width;
   const height = canvas.height;
@@ -54,6 +54,5 @@ export function printPaper(
       paintLink(context, print.link.label, margin, height - width * 0.028, width * 0.042);
     }
   }
-  const pixels = context.getImageData(0, 0, width, height);
-  return { width, height, links, pixels: new Uint8Array(pixels.data.buffer) };
+  return { bitmap: canvas.transferToImageBitmap(), links };
 }

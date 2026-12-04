@@ -1,18 +1,19 @@
 import {
   CanvasTexture,
-  DataTexture,
+  Texture,
   LinearFilter,
   LinearMipmapLinearFilter,
   SRGBColorSpace,
 } from "three";
 
-export function textureFromPixels(pixels: Uint8Array, width: number, height: number): DataTexture {
-  const texture = new DataTexture(pixels, width, height);
+export function textureFromBitmap(bitmap: ImageBitmap): Texture<ImageBitmap> {
+  const texture = new Texture(bitmap);
   texture.flipY = true;
   texture.generateMipmaps = true;
   texture.minFilter = LinearMipmapLinearFilter;
   texture.magFilter = LinearFilter;
   texture.colorSpace = SRGBColorSpace;
+  texture.addEventListener("dispose", () => bitmap.close());
   texture.needsUpdate = true;
   return texture;
 }

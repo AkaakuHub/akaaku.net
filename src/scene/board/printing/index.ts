@@ -23,7 +23,10 @@ function createPrintWorker() {
   worker.onmessage = (event: MessageEvent<PrintResponse>) => {
     const response = event.data;
     const request = pending.get(response.id);
-    if (!request) return;
+    if (!request) {
+      if (response.ok) for (const { bitmap } of response.papers) bitmap.close();
+      return;
+    }
     pending.delete(response.id);
     if (response.ok) request.resolve(response.papers);
     else request.reject(new Error(response.message));
@@ -77,7 +80,7 @@ export function createPaperPrinter() {
       if (size === 0) return [];
       const [language, team] = await iconsReady;
       if (!language || !team) throw new Error("掲示のアイコンが揃っていません。");
-      const results = await Promise.all(
+      const results = await Promise.allSettled(
         workers.map((worker, index) => {
           const batch = notices.slice(index * size, (index + 1) * size);
           return batch.length === 0
@@ -85,7 +88,13 @@ export function createPaperPrinter() {
             : worker.print(batch, stock, avatar, language, team);
         }),
       );
-      return results.flat();
+      const papers = results.flatMap((result) =>
+        result.status === "fulfilled" ? result.value : [],
+      );
+      const failure = results.find((result) => result.status === "rejected");
+      if (!failure) return papers;
+      for (const { bitmap } of papers) bitmap.close();
+      throw failure.reason;
     },
   };
 }
