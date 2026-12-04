@@ -9,7 +9,6 @@ export function prepareRoomAssets(): Plugin {
   let root: string;
   return {
     name: "prepare-room-assets",
-    apply: "build",
     configResolved(config) {
       root = config.root;
     },

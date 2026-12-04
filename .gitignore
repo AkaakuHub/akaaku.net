@@ -3,6 +3,7 @@ dist/
 .vite/
 .vite-plus/
 .wrangler/
+/src/assets/room/initial.bin
 *.tsbuildinfo
 .env*
 .DS_Store
