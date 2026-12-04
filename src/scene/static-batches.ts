@@ -2,6 +2,7 @@ import { Group, InstancedMesh, Mesh, MeshPhysicalMaterial, Vector3 } from "three
 import type { BufferGeometry, Material, Object3D, Scene } from "three";
 import { decodeGeometry, encodeGeometry, geometryTransfers } from "./geometry/batching/protocol";
 import type { BatchRequest, BatchResponse, GeometryData } from "./geometry/batching/protocol";
+import { StaticBatchMesh } from "./geometry/batching/static-mesh";
 
 export function createStaticBatcher() {
   const worker = new Worker(new URL("./geometry/batching/prepare.worker.ts", import.meta.url), {
@@ -90,7 +91,8 @@ export function createStaticBatcher() {
           first.geometry = geometry;
           continue;
         }
-        const merged = new Mesh(geometry, first.material);
+        if (!geometry.boundingBox) throw new Error("結合した部材の範囲が見つかりません。");
+        const merged = new StaticBatchMesh(geometry, first.material, geometry.boundingBox);
         merged.name = `static-${first.material.uuid}`;
         merged.castShadow = first.castShadow;
         merged.receiveShadow = first.receiveShadow;
