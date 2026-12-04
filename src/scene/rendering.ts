@@ -114,10 +114,11 @@ export async function createRendering(
       if (dynamic.setActive(computerActive, contributionsActive)) surfaces.invalidate();
       const precipitation = weather.active;
       const drawSky = skyPass.visible && (moving || sky.moving);
-      const compose = drawSky || (!moving && dynamic.visible) || precipitation;
+      // 空は深度を書き換えず、同じ視点なら直前の空に上書きすることができる。
+      const compose = (!moving && dynamic.visible) || precipitation;
       const input = surfaces.render(renderer, motionFrame, moving, compose);
+      if (drawSky) skyPass.render(renderer, input);
       if (compose) {
-        if (drawSky) skyPass.render(renderer, input);
         if (!moving) dynamic.render(renderer, input);
         if (precipitation) weather.render(renderer, input);
       }
@@ -125,7 +126,7 @@ export async function createRendering(
       renderer.autoClear = true;
       try {
         display.setSize(input.width, input.height, moving);
-        display.render(input.texture, surfaces.revision, compose);
+        display.render(input.texture, surfaces.revision, drawSky || compose);
       } finally {
         renderer.autoClear = autoClear;
       }
