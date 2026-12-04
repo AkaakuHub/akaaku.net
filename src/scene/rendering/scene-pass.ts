@@ -1,25 +1,17 @@
-import { AlwaysDepth } from "three";
 import type { Object3D, PerspectiveCamera, RenderTarget, Scene } from "three";
-import { MeshBasicNodeMaterial, QuadMesh } from "three/webgpu";
 import type { Renderer } from "three/webgpu";
-import { positionGeometry, texture, vec4 } from "three/tsl";
-import { preparePass } from "./prepare-pass";
 import { SettledFrame } from "./settled-frame";
 
-type SurfaceRenderer = Pick<Renderer, "autoClear" | "setRenderTarget" | "render">;
+type SurfaceRenderer = Pick<
+  Renderer,
+  "autoClear" | "setRenderTarget" | "render" | "clear" | "copyTextureToTexture"
+>;
 
 export class ScenePass {
   private current = new SettledFrame();
   private previous: SettledFrame;
   private version = 0;
   private displayedRevision = 0;
-  private readonly color = texture(this.current.target.texture);
-  private readonly depth = texture(this.current.depth);
-  private readonly material = new MeshBasicNodeMaterial({
-    depthFunc: AlwaysDepth,
-    toneMapped: false,
-  });
-  private readonly quad = new QuadMesh(this.material);
 
   constructor(
     private readonly scene: Scene,
@@ -32,28 +24,18 @@ export class ScenePass {
     previous: SettledFrame,
   ) {
     this.previous = previous;
-    this.material.vertexNode = vec4(positionGeometry.xy, 0, 1);
-    this.material.fragmentNode = this.color;
-    this.material.depthNode = this.depth.r;
   }
 
   invalidate(): void {
     this.current.revision = 0;
     this.previous.revision = 0;
   }
-  async prepare(
-    renderer: Pick<Renderer, "getRenderTarget" | "setRenderTarget" | "compileAsync">,
-    target: RenderTarget,
-  ): Promise<void> {
-    await preparePass(renderer, this.quad, this.quad.camera, target);
-  }
   get revision(): number {
     return this.displayedRevision;
   }
   setSize(width: number, height: number): void {
-    this.current.target.setSize(width, height);
-    this.previous.target.setSize(width, height);
-    this.invalidate();
+    this.current.setSize(width, height);
+    this.previous.setSize(width, height);
   }
 
   render(
@@ -98,10 +80,13 @@ export class ScenePass {
       this.displayedRevision = this.current.revision;
       if (!composite) return target;
       this.previous.revision = 0;
-      this.color.value = target.texture;
-      this.depth.value = this.current.depth;
       renderer.setRenderTarget(this.previous.target);
-      renderer.render(this.quad, this.quad.camera);
+      if (!this.previous.initialized) {
+        renderer.clear(true, true, false);
+        this.previous.initialized = true;
+      }
+      renderer.copyTextureToTexture(target.texture, this.previous.target.texture);
+      renderer.copyTextureToTexture(this.current.depth, this.previous.depth);
       return this.previous.target;
     } finally {
       renderer.autoClear = autoClear;

@@ -15,6 +15,8 @@ function fixture() {
   pass.setSize(320, 240);
   const renderer = {
     autoClear: false,
+    clear: vi.fn<Renderer["clear"]>(),
+    copyTextureToTexture: vi.fn<Renderer["copyTextureToTexture"]>(),
     render: vi.fn<Renderer["render"]>(),
     setRenderTarget: vi.fn<Renderer["setRenderTarget"]>(),
   };
@@ -71,9 +73,12 @@ describe("静止した部屋の描画", () => {
   it("動的な合成が必要なときだけ色と深度を作業用バッファーへ複写する", () => {
     const { pass, renderer, output, composite } = fixture();
     expect(pass.render(renderer, output, false, true)).toBe(composite);
-    expect(renderer.render).toHaveBeenCalledTimes(2);
+    expect(renderer.render).toHaveBeenCalledOnce();
+    expect(renderer.copyTextureToTexture).toHaveBeenCalledTimes(2);
     expect(pass.render(renderer, output, false, true)).toBe(composite);
-    expect(renderer.render).toHaveBeenCalledTimes(3);
+    expect(renderer.render).toHaveBeenCalledOnce();
+    expect(renderer.copyTextureToTexture).toHaveBeenCalledTimes(4);
+    expect(renderer.clear).toHaveBeenCalledOnce();
   });
 
   it("移動中に動的な合成があれば作業用バッファーへ直接描き、停止後はキャッシュを作り直す", () => {

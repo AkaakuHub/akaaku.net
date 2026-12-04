@@ -56,10 +56,7 @@ export async function createRendering(
   );
   const weather = new WeatherPass(camera);
   const display = new DisplayPass(renderer, frame.target.texture);
-  if (skyPass.visible) {
-    await skyPass.prepare(renderer, frame.target);
-    await surfaces.prepare(renderer, frame.target);
-  }
+  if (skyPass.visible) await skyPass.prepare(renderer, frame.target);
   await display.prepare();
   return {
     weather,

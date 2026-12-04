@@ -7,6 +7,13 @@ export class SettledFrame {
   private readonly world = new Matrix4();
   private readonly projection = new Matrix4();
   revision = 0;
+  initialized = false;
+
+  setSize(width: number, height: number): void {
+    this.target.setSize(width, height);
+    this.initialized = false;
+    this.revision = 0;
+  }
 
   matches(camera: PerspectiveCamera): boolean {
     return (
@@ -20,5 +27,6 @@ export class SettledFrame {
     this.world.copy(camera.matrixWorld);
     this.projection.copy(camera.projectionMatrix);
     this.revision = revision;
+    this.initialized = true;
   }
 }
