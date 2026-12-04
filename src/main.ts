@@ -229,7 +229,6 @@ export async function startRoom(
       moving,
       computerActive: computerInterface.isPowered(),
       contributionsActive: animation,
-      seconds,
     });
     frameMetrics?.end(moving);
     return moving || precipitation || animation;

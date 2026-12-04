@@ -1,5 +1,6 @@
 import { DepthTexture, HalfFloatType, NoToneMapping, RenderTarget } from "three";
 import type { Mesh, Object3D, PerspectiveCamera, Scene } from "three";
+import { WebGPUBackend } from "three/webgpu";
 import type { RoomRenderer, HdrObserver } from "./rendering/room-renderer";
 import { WeatherPass } from "./weather";
 import { ScenePass } from "./rendering/scene-pass";
@@ -11,7 +12,6 @@ import { SkyPass } from "./rendering/sky-pass";
 import type { createSky } from "./daylight/sky";
 import { StaticSceneBundles } from "./rendering/static-bundles";
 import { prepareScene } from "./rendering/prepare-scene";
-import { MotionResolution } from "./rendering/motion-resolution";
 
 export async function createRendering(
   renderer: RoomRenderer,
@@ -33,10 +33,10 @@ export async function createRendering(
     type: HalfFloatType,
     depthTexture: new DepthTexture(1, 1),
   });
-  const motionResolution = new MotionResolution(renderer.profile.motionPixelBudget);
   scene.add(sky.horizon);
   await prepareScene(renderer, scene, camera, frame, progress);
-  const bundles = new StaticSceneBundles(scene);
+  const bundles =
+    renderer.backend instanceof WebGPUBackend ? new StaticSceneBundles(scene) : undefined;
   const transforms = new SceneTransforms(scene);
   const dynamic = new DynamicSurfacePass(
     monitor,
@@ -44,7 +44,7 @@ export async function createRendering(
     contributions,
     scene,
     camera,
-    bundles.root,
+    bundles?.root,
   );
   const surfaces = new ScenePass(
     scene,
@@ -68,16 +68,15 @@ export async function createRendering(
     observeHdr: (observer: HdrObserver) => renderer.observeHdr(observer),
     toggleHdr: () => renderer.toggleHdr(),
     invalidate() {
-      bundles.invalidate();
+      bundles?.updateLights();
       surfaces.invalidate();
     },
     invalidateGeometry() {
-      bundles.invalidateGeometry();
       transforms.invalidate();
       surfaces.invalidate();
     },
     resume() {
-      bundles.invalidateGeometry();
+      bundles?.invalidate();
       renderer.refreshDisplay();
       display.invalidate();
       surfaces.invalidate();
@@ -94,7 +93,7 @@ export async function createRendering(
       const motion = fitPixelBudget(
         size.width,
         size.height,
-        motionResolution.budget,
+        renderer.profile.motionPixelBudget,
         renderer.profile.maxDimension,
       );
       motionFrame.setSize(motion.width, motion.height);
@@ -105,24 +104,12 @@ export async function createRendering(
       moving,
       computerActive,
       contributionsActive,
-      seconds,
     }: {
       moving: boolean;
       computerActive: boolean;
       contributionsActive: boolean;
-      seconds: number;
     }) {
-      if (motionResolution.sample(seconds, moving)) {
-        const size = fitPixelBudget(
-          frame.width,
-          frame.height,
-          motionResolution.budget,
-          renderer.profile.maxDimension,
-        );
-        motionFrame.setSize(size.width, size.height);
-      }
       transforms.update();
-      bundles.update(camera);
       if (dynamic.setActive(computerActive, contributionsActive)) surfaces.invalidate();
       const precipitation = weather.active;
       const skyVisible = skyPass.visible;

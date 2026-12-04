@@ -37,6 +37,17 @@ function fixture() {
 }
 
 describe("GPUの進行に合わせたフレームの送信", () => {
+  it.each([90, 120])("%iHzでもGPUが空いていれば描画機会を飛ばさない", async (refreshRate) => {
+    const f = fixture();
+    f.scheduler.request();
+    for (let frame = 0; frame < 6; frame++) {
+      f.step(1000 / refreshRate);
+      f.completions[frame]?.();
+      await Promise.resolve();
+    }
+    expect(f.render).toHaveBeenCalledTimes(6);
+  });
+
   it("未完了の送信を2フレームまでに制限し、待ち時間もアニメーションへ渡す", async () => {
     const f = fixture();
     f.scheduler.request();

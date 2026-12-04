@@ -13,7 +13,6 @@ const browserClock: FrameClock = {
 export class FrameScheduler {
   private frame = 0;
   private previous = 0;
-  private lastRendered = 0;
   private submitted = 0;
   private waiting = false;
   private running = false;
@@ -49,14 +48,9 @@ export class FrameScheduler {
       this.waiting = true;
       return;
     }
-    if (time - this.lastRendered < 1000 / 60 - 0.5) {
-      this.request();
-      return;
-    }
     try {
       const animate = this.render(time, (time - this.previous) / 1000);
       this.previous = time;
-      this.lastRendered = time;
       this.submitted++;
       void this.completed().then(() => {
         this.submitted--;

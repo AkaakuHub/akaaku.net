@@ -1,107 +1,101 @@
-import { Box3, Frustum, Group, InstancedMesh, Matrix4, Mesh, Sphere, Vector3 } from "three";
-import type { PerspectiveCamera, Scene } from "three";
+import { Frustum, Group, InstancedMesh, Light, Matrix4, Mesh } from "three";
+import type { Box3, Camera, Scene, Sphere } from "three";
 import { BundleGroup } from "three/webgpu";
 
 interface Bundle {
   group: BundleGroup;
-  meshes: Mesh[];
-  visible: boolean[];
-  bounds: { box: Box3; sphere: Sphere }[];
+  mesh: Mesh;
+  bounds: { sphere: Sphere; box: Box3 } | null;
 }
 
 export class StaticSceneBundles {
   readonly root = new Group();
   private readonly bundles: Bundle[] = [];
+  private readonly lights: { light: Light; visible: boolean }[] = [];
   private readonly frustum = new Frustum();
   private readonly projection = new Matrix4();
-  private readonly previous = new Matrix4();
-  private dirty = true;
-  private boundsDirty = true;
 
   constructor(scene: Scene) {
     scene.updateMatrixWorld(true);
-    const meshes: Mesh[] = [];
-    scene.traverseVisible((object) => {
-      if (
-        object instanceof Mesh &&
-        !(object instanceof InstancedMesh) &&
-        !object.matrixAutoUpdate &&
-        object.children.length === 0 &&
-        !Array.isArray(object.material) &&
-        !object.material.transparent &&
-        object.onBeforeRender === Mesh.prototype.onBeforeRender
-      )
-        meshes.push(object);
+    const collect = (parent: Group | Scene): void => {
+      for (const object of parent.children) {
+        if (!object.visible || object.matrixAutoUpdate) continue;
+        if (object instanceof Group) collect(object);
+        if (
+          object instanceof Mesh &&
+          !(object instanceof InstancedMesh) &&
+          object.children.length === 0 &&
+          !Array.isArray(object.material) &&
+          !object.material.transparent &&
+          object.onBeforeRender === Mesh.prototype.onBeforeRender
+        ) {
+          const geometry = object.geometry;
+          let bounds: Bundle["bounds"] = null;
+          if (object.frustumCulled) {
+            if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+            if (!geometry.boundingBox) geometry.computeBoundingBox();
+            if (!geometry.boundingSphere || !geometry.boundingBox)
+              throw new Error("固定部材の範囲を計算できません。");
+            bounds = {
+              sphere: geometry.boundingSphere.clone().applyMatrix4(object.matrixWorld),
+              box: geometry.boundingBox
+                .clone()
+                .applyMatrix4(object.matrixWorld)
+                .expandByScalar(0.0001),
+            };
+          }
+          this.bundles.push({ group: new BundleGroup(), mesh: object, bounds });
+        }
+      }
+    };
+    collect(scene);
+    scene.traverse((object) => {
+      if (object instanceof Light) this.lights.push({ light: object, visible: object.visible });
     });
+
     this.root.name = "static-room-bundles";
     scene.add(this.root);
-    const groups = new Map<string, Bundle>();
-    const center = new Vector3();
-    const bounds = new Box3();
-    for (const mesh of meshes) {
-      bounds.setFromObject(mesh).getCenter(center);
-      const key = [
-        Math.floor(center.x / 3),
-        Math.floor(center.y / 3),
-        Math.floor(center.z / 3),
-      ].join(":");
-      let bundle = groups.get(key);
-      if (!bundle) {
-        bundle = { group: new BundleGroup(), meshes: [], visible: [], bounds: [] };
-        bundle.group.matrixAutoUpdate = false;
-        groups.set(key, bundle);
-        this.bundles.push(bundle);
-        this.root.add(bundle.group);
-      }
-      bundle.group.attach(mesh);
-      bundle.meshes.push(mesh);
-      bundle.visible.push(false);
-      bundle.bounds.push({ box: new Box3(), sphere: new Sphere() });
+    for (const { group, mesh } of this.bundles) {
+      group.matrixAutoUpdate = false;
+      this.root.add(group);
+      group.attach(mesh);
+      mesh.frustumCulled = false;
     }
     this.root.updateMatrixWorld(true);
     this.root.matrixAutoUpdate = false;
+
+    const beforeRender = scene.onBeforeRender;
+    scene.onBeforeRender = (...args) => {
+      beforeRender.call(scene, ...args);
+      if (this.root.visible) this.update(args[2]);
+    };
   }
 
   invalidate(): void {
-    this.dirty = true;
+    for (const { group } of this.bundles) group.needsUpdate = true;
   }
 
-  invalidateGeometry(): void {
-    this.boundsDirty = true;
-    this.invalidate();
-  }
-
-  update(camera: PerspectiveCamera): void {
-    camera.updateMatrixWorld();
-    this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    if (!this.dirty && this.projection.equals(this.previous)) return;
-    this.previous.copy(this.projection);
-    this.frustum.setFromProjectionMatrix(this.projection, camera.coordinateSystem);
-    for (const bundle of this.bundles) {
-      let changed = this.dirty;
-      for (const [index, mesh] of bundle.meshes.entries()) {
-        const bounds = bundle.bounds[index];
-        if (!bounds) throw new Error("固定部材の範囲がありません。");
-        if (this.boundsDirty) {
-          if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
-          if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
-          if (!mesh.geometry.boundingBox || !mesh.geometry.boundingSphere)
-            throw new Error("固定部材の範囲を計算できません。");
-          bounds.box
-            .copy(mesh.geometry.boundingBox)
-            .applyMatrix4(mesh.matrixWorld)
-            .expandByScalar(0.0001);
-          bounds.sphere.copy(mesh.geometry.boundingSphere).applyMatrix4(mesh.matrixWorld);
-        }
-        const visible =
-          !mesh.frustumCulled ||
-          (this.frustum.intersectsSphere(bounds.sphere) && this.frustum.intersectsBox(bounds.box));
-        if (visible !== bundle.visible[index]) changed = true;
-        bundle.visible[index] = visible;
-      }
-      if (changed) bundle.group.needsUpdate = true;
+  updateLights(): void {
+    let changed = false;
+    for (const state of this.lights) {
+      if (state.visible === state.light.visible) continue;
+      state.visible = state.light.visible;
+      changed = true;
     }
-    this.dirty = false;
-    this.boundsDirty = false;
+    if (changed) this.invalidate();
+  }
+
+  update(camera: Camera): void {
+    this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    this.frustum.setFromProjectionMatrix(
+      this.projection,
+      camera.coordinateSystem,
+      camera.reversedDepth,
+    );
+    for (const { group, mesh, bounds } of this.bundles)
+      group.visible =
+        mesh.layers.test(camera.layers) &&
+        (!bounds ||
+          (this.frustum.intersectsSphere(bounds.sphere) && this.frustum.intersectsBox(bounds.box)));
   }
 }
