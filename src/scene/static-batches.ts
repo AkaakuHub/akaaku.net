@@ -91,8 +91,10 @@ export function createStaticBatcher() {
           first.geometry = geometry;
           continue;
         }
-        if (!geometry.boundingBox) throw new Error("結合した部材の範囲が見つかりません。");
-        const merged = new StaticBatchMesh(geometry, first.material, geometry.boundingBox);
+        const { boundingBox, boundingSphere } = geometry;
+        if (!boundingBox || !boundingSphere)
+          throw new Error("結合した部材の範囲が見つかりません。");
+        const merged = new StaticBatchMesh(geometry, first.material, boundingBox, boundingSphere);
         merged.name = `static-${first.material.uuid}`;
         merged.castShadow = first.castShadow;
         merged.receiveShadow = first.receiveShadow;
