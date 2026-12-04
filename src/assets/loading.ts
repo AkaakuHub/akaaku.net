@@ -11,10 +11,11 @@ import { asset } from "./catalog";
 import members from "./room-manifest.json";
 import { unpackAsset } from "./packing";
 import { createImageDecoder } from "./images/decoder";
+import { materialDefinitions } from "./materials";
+import { streamPackMember } from "./streamed-member";
 
 export function createRoomAssetLoader(progress: (summary: ArtifactLoadSummary) => void) {
   const controller = new AbortController();
-  const images = createImageDecoder();
   let state: ArtifactLoadEntryState = new Map();
   const descriptors = new Map(
     [...new Set(members.map((member) => member.pack))].map((id) => [
@@ -32,6 +33,11 @@ export function createRoomAssetLoader(progress: (summary: ArtifactLoadSummary) =
   }
   for (const descriptor of descriptors.values()) report({ type: "started", ...descriptor });
   const entries = new Map(members.map((member) => [member.id, member]));
+  const paper = entries.get(`materials/${materialDefinitions.paper.id}/color.webp`);
+  if (!paper) throw new Error("紙の画像が登録されていません。");
+  const paperPack = paper.pack;
+  const streamed = streamPackMember(asset(paperPack).bytes, paper);
+  const images = createImageDecoder();
   let remaining = entries.size;
   const pending = new Map<string, Promise<Uint8Array>>();
   function abort(cause: unknown): void {
@@ -49,14 +55,18 @@ export function createRoomAssetLoader(progress: (summary: ArtifactLoadSummary) =
       fetchAssetBinary(
         entry,
         AbortSignal.any([controller.signal, AbortSignal.timeout(45_000)]),
-        id === "room/initial.bin" ? "high" : "low",
+        id === paperPack ? "high" : "low",
         reportProgress,
+        id === paperPack ? streamed.append : undefined,
       ),
     );
     pending.set(id, result);
     return result;
   }
-  void fetchBytes("room/initial.bin").catch(abort);
+  void fetchBytes(paperPack).catch((cause: unknown) => {
+    streamed.reject(cause);
+    abort(cause);
+  });
   async function load<Value>(
     id: string,
     decode: (bytes: Uint8Array) => Promise<Value>,
@@ -67,7 +77,9 @@ export function createRoomAssetLoader(progress: (summary: ArtifactLoadSummary) =
     if (!descriptor) throw new Error(`アセットの梱包が登録されていません: ${entry.pack}`);
     entries.delete(id);
     try {
-      return await decode(unpackAsset(await fetchBytes(entry.pack), entry));
+      const bytes =
+        entry === paper ? await streamed.bytes : unpackAsset(await fetchBytes(entry.pack), entry);
+      return await decode(bytes);
     } catch (cause) {
       report({
         type: "failed",
