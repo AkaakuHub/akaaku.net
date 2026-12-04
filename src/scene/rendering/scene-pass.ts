@@ -10,6 +10,7 @@ type SurfaceRenderer = Pick<
 export class ScenePass {
   private current = new SettledFrame();
   private previous: SettledFrame;
+  private readonly working = new SettledFrame();
   private version = 0;
   private displayedRevision = 0;
 
@@ -36,6 +37,7 @@ export class ScenePass {
   setSize(width: number, height: number): void {
     this.current.setSize(width, height);
     this.previous.setSize(width, height);
+    this.working.setSize(width, height);
   }
 
   render(
@@ -79,15 +81,15 @@ export class ScenePass {
       }
       this.displayedRevision = this.current.revision;
       if (!composite) return target;
-      this.previous.revision = 0;
-      renderer.setRenderTarget(this.previous.target);
-      if (!this.previous.initialized) {
+      const working = this.previous.revision === 0 ? this.previous : this.working;
+      renderer.setRenderTarget(working.target);
+      if (!working.initialized) {
         renderer.clear(true, true, false);
-        this.previous.initialized = true;
+        working.initialized = true;
       }
-      renderer.copyTextureToTexture(target.texture, this.previous.target.texture);
-      renderer.copyTextureToTexture(this.current.depth, this.previous.depth);
-      return this.previous.target;
+      renderer.copyTextureToTexture(target.texture, working.target.texture);
+      renderer.copyTextureToTexture(this.current.depth, working.depth);
+      return working.target;
     } finally {
       renderer.autoClear = autoClear;
     }

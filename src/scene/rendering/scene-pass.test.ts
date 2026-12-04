@@ -118,14 +118,17 @@ describe("静止した部屋の描画", () => {
     expect(renderStatic).toHaveBeenCalledTimes(2);
   });
 
-  it("合成で上書きしたフレームを次の静止視点に使わない", () => {
+  it("動的な合成をしても直前の静止視点の色と深度を再利用する", () => {
     const { pass, camera, renderer, output, renderStatic } = fixture();
-    pass.render(renderer, output, false, false);
+    const first = pass.render(renderer, output, false, false);
     camera.position.x = 0.1;
-    pass.render(renderer, output, false, true);
+    const second = pass.render(renderer, output, false, false);
+    const working = pass.render(renderer, output, false, true);
+    expect(working).not.toBe(first);
+    expect(working).not.toBe(second);
     camera.position.x = 0;
-    pass.render(renderer, output, false, false);
-    expect(renderStatic).toHaveBeenCalledTimes(3);
+    expect(pass.render(renderer, output, false, false)).toBe(first);
+    expect(renderStatic).toHaveBeenCalledTimes(2);
   });
 
   it("描画に失敗しても動的物体の可視性とクリア設定を復元する", () => {
