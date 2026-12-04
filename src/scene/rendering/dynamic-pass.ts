@@ -44,6 +44,14 @@ export class DynamicSurfacePass {
     return true;
   }
 
+  finishingContributions(computer: boolean, contributions: boolean): boolean {
+    return computer === this.computerActive && this.contributionsActive && !contributions;
+  }
+
+  renderContributions(renderer: SurfaceRenderer, target: RenderTarget): void {
+    this.renderSurfaces(renderer, target, [this.contributions]);
+  }
+
   private hasVisibleSurface(surfaces: readonly Object3D[]): boolean {
     if (surfaces.length === 0) return false;
     this.camera.updateMatrixWorld();

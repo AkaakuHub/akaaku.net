@@ -118,6 +118,23 @@ describe("静止した部屋の描画", () => {
     expect(renderStatic).toHaveBeenCalledTimes(2);
   });
 
+  it("掲示の追加描画は現在の静止画面へ書き込み、古い視点は描き直す", () => {
+    const { pass, camera, renderer, output } = fixture();
+    pass.render(renderer, output, false, false);
+    camera.position.x = 0.1;
+    const current = pass.render(renderer, output, false, false);
+    const revision = pass.revision;
+    const render = vi.fn();
+    pass.renderIntoCurrentFrame(render);
+    expect(render).toHaveBeenCalledExactlyOnceWith(current);
+    expect(pass.render(renderer, output, false, false)).toBe(current);
+    expect(pass.revision).toBeGreaterThan(revision);
+    expect(renderer.render).toHaveBeenCalledTimes(2);
+    camera.position.x = 0;
+    pass.render(renderer, output, false, false);
+    expect(renderer.render).toHaveBeenCalledTimes(3);
+  });
+
   it("動的な合成をしても直前の静止視点の色と深度を再利用する", () => {
     const { pass, camera, renderer, output, renderStatic } = fixture();
     const first = pass.render(renderer, output, false, false);

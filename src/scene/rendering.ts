@@ -111,7 +111,15 @@ export async function createRendering(
       contributionsActive: boolean;
     }) {
       transforms.update();
-      if (dynamic.setActive(computerActive, contributionsActive)) surfaces.invalidate();
+      const finishContributions =
+        !moving && dynamic.finishingContributions(computerActive, contributionsActive);
+      if (dynamic.setActive(computerActive, contributionsActive)) {
+        if (finishContributions)
+          surfaces.renderIntoCurrentFrame((target) =>
+            dynamic.renderContributions(renderer, target),
+          );
+        else surfaces.invalidate();
+      }
       const precipitation = weather.active;
       const drawSky = skyPass.visible && (moving || sky.moving);
       // 空は深度を書き換えず、同じ視点なら直前の空に上書きすることができる。

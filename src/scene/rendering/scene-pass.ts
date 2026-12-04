@@ -31,6 +31,16 @@ export class ScenePass {
     this.current.revision = 0;
     this.previous.revision = 0;
   }
+
+  renderIntoCurrentFrame(render: (target: RenderTarget) => void): void {
+    this.camera.updateMatrixWorld();
+    const matched = this.current.matches(this.camera);
+    this.invalidate();
+    if (!matched) return;
+    render(this.current.target);
+    this.current.remember(this.camera, ++this.version);
+  }
+
   get revision(): number {
     return this.displayedRevision;
   }
