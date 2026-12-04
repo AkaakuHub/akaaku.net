@@ -20,7 +20,7 @@ export function printPaper(
   const density = 2048 / Math.max(sheetWidth, sheetHeight);
   canvas.width = Math.round(sheetWidth * density);
   canvas.height = Math.round(sheetHeight * density);
-  const context = canvas.getContext("2d");
+  const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) throw new Error("掲示用紙を描画できませんでした。");
   const width = canvas.width;
   const height = canvas.height;
