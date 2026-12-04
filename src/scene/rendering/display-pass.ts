@@ -103,6 +103,7 @@ export class DisplayPass {
     this.staticTarget.setSize(width, height);
     this.motionTarget.setSize(motionWidth, motionHeight);
     this.filteredMotionTarget.setSize(motionWidth, motionHeight);
+    this.invalidate();
   }
 
   setSize(width: number, height: number, moving = false): void {
@@ -118,7 +119,7 @@ export class DisplayPass {
     this.exposure.value = renderer.toneMappingExposure;
     this.headroom.value = renderer.hdrActive ? hdrHeadroom : 1;
     if (
-      this.state.update(
+      !this.state.update(
         {
           source,
           revision,
@@ -127,10 +128,10 @@ export class DisplayPass {
         },
         changing,
       )
-    ) {
-      renderer.setRenderTarget(this.target);
-      renderer.render(this.composite, this.composite.camera);
-    }
+    )
+      return;
+    renderer.setRenderTarget(this.target);
+    renderer.render(this.composite, this.composite.camera);
     renderer.setRenderTarget(null);
     const depth = renderer.depth;
     const toneMapping = renderer.toneMapping;
