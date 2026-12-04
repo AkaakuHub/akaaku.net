@@ -1,5 +1,10 @@
-import { MeshPhysicalMaterial, MeshStandardMaterial } from "three";
-import type { MeshPhysicalMaterialParameters, MeshStandardMaterialParameters } from "three";
+import { MeshPhysicalMaterial } from "three";
+import type {
+  MeshPhysicalMaterialParameters,
+  MeshStandardMaterial,
+  MeshStandardMaterialParameters,
+} from "three";
+import { PackedSurfaceMaterial } from "./packed-surface-node";
 import type { PbrMaps } from "./library";
 
 export function surfaceParameters(maps: PbrMaps): MeshStandardMaterialParameters {
@@ -18,7 +23,7 @@ export function scannedSurface(
   maps: PbrMaps,
   parameters: MeshStandardMaterialParameters = {},
 ): MeshStandardMaterial {
-  return new MeshStandardMaterial({ ...surfaceParameters(maps), ...parameters });
+  return new PackedSurfaceMaterial({ ...surfaceParameters(maps), ...parameters });
 }
 
 export function physicalSurface(

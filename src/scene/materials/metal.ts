@@ -1,11 +1,12 @@
-import { MeshStandardMaterial, Vector2 } from "three";
+import { Vector2 } from "three";
 import type { MeshStandardMaterialParameters } from "three";
 import type { MaterialLibrary, MetalMaps } from "./library";
+import { PackedSurfaceMaterial } from "./packed-surface-node";
 import { scannedSurface } from "./surface";
 import { paintedSurface } from "./paint";
 
 function texturedMetal(maps: MetalMaps, parameters: MeshStandardMaterialParameters) {
-  return new MeshStandardMaterial({
+  return new PackedSurfaceMaterial({
     map: null,
     normalMap: maps.normalMap,
     roughness: 1,

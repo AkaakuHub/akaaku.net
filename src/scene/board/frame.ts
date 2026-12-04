@@ -2,6 +2,7 @@ import { noticeMaterial } from "../lighting/notice-light";
 import type { PropMaterials } from "../materials/props";
 import { Float32BufferAttribute, Group, Mesh } from "three";
 import type { Material } from "three";
+import { MeshPhysicalNodeMaterial } from "three/webgpu";
 import { box } from "../primitives";
 import { HardwareBatch, metricCylinderGeometry } from "../details/hardware";
 import { roundedBoxGeometry } from "../geometry/rounded-box";
@@ -57,17 +58,19 @@ export function createFrame(metals: MetalMaterials, props: PropMaterials): Group
   const coating = metals.enamel;
   const rubber = metals.rubber;
   const backing = metals.ivory;
-  const ceramic = noticeMaterial(metals.ivory.clone());
-  ceramic.map = createBoardLettering();
-  ceramic.normalMap = metals.aluminum.normalMap;
-  ceramic.roughnessMap = null;
-  ceramic.metalnessMap = null;
-  ceramic.metalness = 0;
-  ceramic.color.set("#f0f2e9");
-  ceramic.roughness = 0.78;
-  ceramic.normalScale.set(0.08, 0.08);
-  ceramic.clearcoat = 0.08;
-  ceramic.clearcoatRoughness = 0.6;
+  const ceramic = noticeMaterial(
+    new MeshPhysicalNodeMaterial({
+      map: createBoardLettering(),
+      normalMap: metals.aluminum.normalMap,
+      aoMap: backing.aoMap,
+      metalness: 0,
+      color: "#f0f2e9",
+      roughness: 0.78,
+      normalScale: backing.normalScale.clone().set(0.08, 0.08),
+      clearcoat: 0.08,
+      clearcoatRoughness: 0.6,
+    }),
+  );
   roundBox(frame, [2.64, 1.8, 0.075], [0, 1.5, 0], aluminum, 0.026);
   const surface = roundBox(frame, [2.56, 1.72, 0.012], [0, 1.5, 0.039], ceramic, 0.014);
   surface.geometry = surface.geometry.clone();

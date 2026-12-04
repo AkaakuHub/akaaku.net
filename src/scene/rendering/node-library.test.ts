@@ -16,6 +16,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { RoomNodeLibrary } from "./node-library";
 import { RoomDirectionalLightNode } from "../lighting/notice-light-nodes";
 import { noticeMaterial, noticeSurface } from "../lighting/notice-light";
+import { PackedSurfaceMaterial, PackedSurfaceNodeMaterial } from "../materials/packed-surface-node";
 
 describe("部室の材質と光源の変換", () => {
   const library = new RoomNodeLibrary();
@@ -47,6 +48,26 @@ describe("部室の材質と光源の変換", () => {
     expect(converted.aoMap).toBe(material.aoMap);
     expect(converted.roughness).toBe(0.73);
     expect(converted.metalness).toBe(0.2);
+  });
+
+  it("塗装材質の複製でも画像と各チャンネルの指定を引き継ぐ", () => {
+    const image = new Texture();
+    const material = new PackedSurfaceMaterial({
+      aoMap: image,
+      roughnessMap: image,
+      metalnessMap: image,
+    });
+    material.painted = 1;
+
+    const exterior = material.clone();
+    exterior.roughnessMap = null;
+    exterior.aoMapIntensity = 0.4;
+
+    expect(library.fromMaterial(exterior)).toBeInstanceOf(PackedSurfaceNodeMaterial);
+    expect(exterior.painted).toBe(1);
+    expect(exterior.roomSurfaceMap).toBe(image);
+    expect(exterior.roomSurfaceWeights.toArray()).toEqual([0.4, 0, 1]);
+    expect(material.roomSurfaceWeights.toArray()).toEqual([1, 1, 1]);
   });
 
   it("物理材質の透過とコーティングと布の反射を維持する", () => {
