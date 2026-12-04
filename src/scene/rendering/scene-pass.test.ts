@@ -148,6 +148,22 @@ describe("静止した部屋の描画", () => {
     expect(renderStatic).toHaveBeenCalledTimes(2);
   });
 
+  it("合成用バッファーにも視点を保持し、合成時は最も古い視点を空ける", () => {
+    const { pass, camera, renderer, output } = fixture();
+    const first = pass.render(renderer, output, false, false);
+    camera.position.x = 0.1;
+    const second = pass.render(renderer, output, false, false);
+    camera.position.x = 0.2;
+    pass.render(renderer, output, false, false);
+    camera.position.x = 0;
+    expect(pass.render(renderer, output, false, false)).toBe(first);
+    expect(renderer.render).toHaveBeenCalledTimes(3);
+    expect(pass.render(renderer, output, false, true)).toBe(second);
+    camera.position.x = 0.1;
+    pass.render(renderer, output, false, false);
+    expect(renderer.render).toHaveBeenCalledTimes(4);
+  });
+
   it("描画に失敗しても動的物体の可視性とクリア設定を復元する", () => {
     const { pass, animated, renderer, output } = fixture();
     renderer.render.mockImplementationOnce(() => {
