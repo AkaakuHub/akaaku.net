@@ -2,7 +2,11 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { materialAssetIds, materialDefinitions } from "../../src/assets/materials.ts";
+import {
+  materialAssetIds,
+  materialDefinitions,
+  paperStockAssetId,
+} from "../../src/assets/materials.ts";
 import { areaLightAssetId } from "../../src/assets/lighting.ts";
 import { cloudFieldId, cloudTextureId, horizonTextureId } from "../../src/assets/environment.ts";
 import { createAssetPack } from "../../src/assets/packing.ts";
@@ -23,7 +27,8 @@ function register(id, bytes) {
   });
 }
 const roomIds = [
-  ...materialAssetIds,
+  paperStockAssetId,
+  ...materialAssetIds.filter((id) => id !== paperStockAssetId),
   areaLightAssetId,
   cloudTextureId,
   cloudFieldId,

@@ -12,7 +12,7 @@ import type { fetchRoomPack } from "./room-pack";
 import members from "./room-manifest.json";
 import { unpackAsset } from "./packing";
 import { createImageDecoder } from "./images/decoder";
-import { materialDefinitions } from "./materials";
+import { paperStockAssetId } from "./materials";
 import { streamPackMember } from "./streamed-member";
 
 export function createRoomAssetLoader(
@@ -33,7 +33,7 @@ export function createRoomAssetLoader(
     throw new Error("部室の素材の梱包が一致しません。");
   report({ type: "started", ...descriptor });
   const entries = new Map(members.map((member) => [member.id, member]));
-  const paper = entries.get(`materials/${materialDefinitions.paper.id}/color.webp`);
+  const paper = entries.get(paperStockAssetId);
   if (!paper) throw new Error("紙の画像が登録されていません。");
   const streamed = streamPackMember(roomPack.bytes, paper);
   const images = createImageDecoder();

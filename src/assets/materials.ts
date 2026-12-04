@@ -15,6 +15,8 @@ export const materialDefinitions = {
 
 type MaterialDefinition = (typeof materialDefinitions)[keyof typeof materialDefinitions];
 
+export const paperStockAssetId = `materials/${materialDefinitions.paper.id}/color.webp`;
+
 export const materialAssetIds = Object.values(materialDefinitions).flatMap((definition) => {
   const files =
     definition.format === "metal"
