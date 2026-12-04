@@ -21,6 +21,7 @@ import { weatherAt, type WeatherDay } from "./weather/schema";
 import { createFrameMetrics } from "./scene/frame-metrics";
 import { loadAreaLightTables } from "./scene/lighting/area-tables";
 import { createBoardLoader } from "./scene/board/loading";
+import { prepareBoardTextures } from "./scene/board/prepare-textures";
 import { createComputerInterface } from "./interface/computer";
 import { createContributionDisplay } from "./scene/board/contribution-display";
 import { createIntroduction } from "./interface/introduction";
@@ -100,13 +101,8 @@ export async function startRoom(
   performance.mark("room-assets-and-geometry-ready");
   const frameMetrics = import.meta.env.DEV ? createFrameMetrics(renderer) : undefined;
   loading.rendering(1, 4);
-  const lighting = illuminate(
-    scene,
-    renderer,
-    weatherAt(initialWeather, Date.now()),
-    computer.monitor,
-    sky,
-  );
+  const initialSample = weatherAt(initialWeather, Date.now());
+  const lighting = illuminate(scene, renderer, initialSample, computer.monitor, sky);
   const contributions = createContributionDisplay(board.contributions);
   const noticeList = [...board.notices.values()];
   const inspections = boardInspections(board.notices);
@@ -238,12 +234,21 @@ export async function startRoom(
     if (ready || document.hidden || !displayActive || deviceLost) return completed;
     ready = true;
     await completed;
-    await finishFirstFrame();
     if (deviceLost) return;
+    finishFirstFrame();
     loading.complete();
     audio.start();
     controlIntroduction.start();
     introduction?.start();
+    void prepareBoardTextures(renderer, board.papers.slice(1), () => {
+      if (deviceLost) return "stopped";
+      return !document.hidden && displayActive && !view.moving && !view.locked
+        ? "ready"
+        : "waiting";
+    }).catch((error: unknown) => {
+      renderingDiagnostics.record(error, "Board texture preparation");
+      renderingSession.recover(error);
+    });
     void boardLoader.refresh(false).catch(loading.fail);
     void contributions.load().then(invalidate).catch(loading.fail);
   }
@@ -255,7 +260,8 @@ export async function startRoom(
     if (document.hidden || !displayActive || deviceLost) return;
     frames.request();
   }
-  updateTime();
+  audio.updateWeather(initialSample);
+  if (scene.background instanceof Color) rendering.weather.update(initialSample, scene.background);
   loading.rendering(3, 4);
   controls = bindRoomControls(
     root,

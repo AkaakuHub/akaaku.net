@@ -22,6 +22,7 @@ export async function createBoard(
 ): Promise<{
   group: Group;
   notices: Map<Object3D, Notice>;
+  papers: readonly ReturnType<typeof createPaper>[];
   contributions: ReturnType<typeof createPaper>;
   setState: (state: BoardState) => Promise<readonly Texture[]>;
 }> {
@@ -69,6 +70,7 @@ export async function createBoard(
   return {
     group,
     notices,
+    papers,
     contributions,
     async setState(state) {
       const next = boardNotices(state);
