@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  three@0.186.1: 3344bcaeda16b0a5ccd5be302d09f7baf8490a4aba88186f2940055bd2c35a76
+  three@0.186.1: a9ffc46d0c26cbc33b8d4b3afc33adcb27cce7697d301eb759ccab21c0e832f1
 
 importers:
 
@@ -22,7 +22,7 @@ importers:
         version: 2.1.1
       three:
         specifier: ^0.186.1
-        version: 0.186.1(patch_hash=3344bcaeda16b0a5ccd5be302d09f7baf8490a4aba88186f2940055bd2c35a76)
+        version: 0.186.1(patch_hash=a9ffc46d0c26cbc33b8d4b3afc33adcb27cce7697d301eb759ccab21c0e832f1)
       unified-asset-loader:
         specifier: 0.1.1
         version: 0.1.1
@@ -3844,7 +3844,7 @@ snapshots:
 
   tapable@2.3.3: {}
 
-  three@0.186.1(patch_hash=3344bcaeda16b0a5ccd5be302d09f7baf8490a4aba88186f2940055bd2c35a76): {}
+  three@0.186.1(patch_hash=a9ffc46d0c26cbc33b8d4b3afc33adcb27cce7697d301eb759ccab21c0e832f1): {}
 
   tinybench@6.2.2: {}
 

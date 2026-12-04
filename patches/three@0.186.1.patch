@@ -69,7 +69,7 @@ index 0a1d6cb9ef3cabc97a50bd02394c85e8d1c513c2..20692401310449f04de7cbf4f8b3e805
  	}
  
 diff --git a/build/three.webgpu.js b/build/three.webgpu.js
-index 48b30e6bf4bf114ba5524ae509c81c4a043d27ea..db8f5ea80312ab55833b7ef4df8c722f443de2ad 100644
+index 48b30e6bf4bf114ba5524ae509c81c4a043d27ea..a992014ad37f244c80f8ef89ddf31a10970a2907 100644
 --- a/build/three.webgpu.js
 +++ b/build/three.webgpu.js
 @@ -24301,6 +24301,8 @@ class LightingModel {
@@ -319,6 +319,26 @@ index 48b30e6bf4bf114ba5524ae509c81c4a043d27ea..db8f5ea80312ab55833b7ef4df8c722f
  
  			}
  
+@@ -62591,7 +62716,7 @@ class Renderer {
+ 		const outputRenderTarget = this._renderTarget || this._outputRenderTarget;
+ 		const useXRCamera = this.xr.isPresenting === true && this.isOutputTarget;
+ 		const renderTarget = useFrameBufferTarget ? this._getFrameBufferTarget() : outputRenderTarget;
+-		const renderContext = this._renderContexts.get( renderTarget, this._mrt );
++		const renderContext = this._renderContexts.get( renderTarget, this._mrt, this._callDepth + 1 );
+ 		const activeMipmapLevel = this._activeMipmapLevel;
+ 
+ 		const compilationPromises = [];
+@@ -62611,8 +62736,8 @@ class Renderer {
+ 
+ 		//
+ 
+-		renderContext.depth = this.depth;
+-		renderContext.stencil = this.stencil;
++		renderContext.depth = renderTarget !== null ? renderTarget.depthBuffer : this.depth;
++		renderContext.stencil = renderTarget !== null ? renderTarget.stencilBuffer : this.stencil;
+ 
+ 		if ( ! renderContext.clippingContext ) renderContext.clippingContext = new ClippingContext();
+ 		renderContext.clippingContext.updateGlobal( sceneRef, camera );
 @@ -62718,6 +62843,7 @@ class Renderer {
  
  		const total = compilationPromises.length;
@@ -470,7 +490,7 @@ index 48b30e6bf4bf114ba5524ae509c81c4a043d27ea..db8f5ea80312ab55833b7ef4df8c722f
  
  			const sourceLines = program.code.split( '\n' );
 diff --git a/build/three.webgpu.nodes.js b/build/three.webgpu.nodes.js
-index e96c4ae08d528fea66c58e5869923c1675822ac9..ebe9f307dbaf24c4971000ee0f1f751a1a9f77e0 100644
+index e96c4ae08d528fea66c58e5869923c1675822ac9..9f6648d69f51bd23af0ec35de7b1a89fe79e6877 100644
 --- a/build/three.webgpu.nodes.js
 +++ b/build/three.webgpu.nodes.js
 @@ -55964,7 +55964,7 @@ class NodeBuilder {
@@ -482,6 +502,26 @@ index e96c4ae08d528fea66c58e5869923c1675822ac9..ebe9f307dbaf24c4971000ee0f1f751a
  
  			}
  
+@@ -62591,7 +62591,7 @@ class Renderer {
+ 		const outputRenderTarget = this._renderTarget || this._outputRenderTarget;
+ 		const useXRCamera = this.xr.isPresenting === true && this.isOutputTarget;
+ 		const renderTarget = useFrameBufferTarget ? this._getFrameBufferTarget() : outputRenderTarget;
+-		const renderContext = this._renderContexts.get( renderTarget, this._mrt );
++		const renderContext = this._renderContexts.get( renderTarget, this._mrt, this._callDepth + 1 );
+ 		const activeMipmapLevel = this._activeMipmapLevel;
+ 
+ 		const compilationPromises = [];
+@@ -62611,8 +62611,8 @@ class Renderer {
+ 
+ 		//
+ 
+-		renderContext.depth = this.depth;
+-		renderContext.stencil = this.stencil;
++		renderContext.depth = renderTarget !== null ? renderTarget.depthBuffer : this.depth;
++		renderContext.stencil = renderTarget !== null ? renderTarget.stencilBuffer : this.stencil;
+ 
+ 		if ( ! renderContext.clippingContext ) renderContext.clippingContext = new ClippingContext();
+ 		renderContext.clippingContext.updateGlobal( sceneRef, camera );
 @@ -62718,6 +62718,7 @@ class Renderer {
  
  		const total = compilationPromises.length;
@@ -955,9 +995,29 @@ index 9a1dabe607894f810b5de4df13067ef609f1d635..920732fa28185e753e1b0d7a2954b0b6
  		}
  
 diff --git a/src/renderers/common/Renderer.js b/src/renderers/common/Renderer.js
-index c05aa68471f07a0bbbf6203865da1096fea503c1..135702b94524f1d9154261b18e25107827b63039 100644
+index c05aa68471f07a0bbbf6203865da1096fea503c1..ee1a609133aae5caea6eda9cc67311d2aaa28c6b 100644
 --- a/src/renderers/common/Renderer.js
 +++ b/src/renderers/common/Renderer.js
+@@ -930,7 +930,7 @@ class Renderer {
+ 		const outputRenderTarget = this._renderTarget || this._outputRenderTarget;
+ 		const useXRCamera = this.xr.isPresenting === true && this.isOutputTarget;
+ 		const renderTarget = useFrameBufferTarget ? this._getFrameBufferTarget() : outputRenderTarget;
+-		const renderContext = this._renderContexts.get( renderTarget, this._mrt );
++		const renderContext = this._renderContexts.get( renderTarget, this._mrt, this._callDepth + 1 );
+ 		const activeMipmapLevel = this._activeMipmapLevel;
+ 
+ 		const compilationPromises = [];
+@@ -950,8 +950,8 @@ class Renderer {
+ 
+ 		//
+ 
+-		renderContext.depth = this.depth;
+-		renderContext.stencil = this.stencil;
++		renderContext.depth = renderTarget !== null ? renderTarget.depthBuffer : this.depth;
++		renderContext.stencil = renderTarget !== null ? renderTarget.stencilBuffer : this.stencil;
+ 
+ 		if ( ! renderContext.clippingContext ) renderContext.clippingContext = new ClippingContext();
+ 		renderContext.clippingContext.updateGlobal( sceneRef, camera );
 @@ -1057,6 +1057,7 @@ class Renderer {
  
  		const total = compilationPromises.length;
