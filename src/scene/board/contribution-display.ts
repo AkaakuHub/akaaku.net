@@ -1,16 +1,8 @@
 import { noticeMaterial } from "../lighting/notice-light";
-import {
-  BufferAttribute,
-  Frustum,
-  Group,
-  Matrix4,
-  Mesh,
-  MeshStandardMaterial,
-  PlaneGeometry,
-} from "three";
-import type { PerspectiveCamera } from "three";
-import { MeshStandardNodeMaterial } from "three/webgpu";
-import { attribute, texture, uniform } from "three/tsl";
+import { BufferAttribute, Frustum, Group, Matrix4, Mesh, PlaneGeometry } from "three";
+import type { MeshStandardMaterial, PerspectiveCamera } from "three";
+import { ConvertNode, MeshStandardNodeMaterial } from "three/webgpu";
+import { attribute, materialReference, uniform } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { loadContributionSource } from "./contribution-source";
 
@@ -54,31 +46,30 @@ export function createContributionDisplay(mount: Mesh<PlaneGeometry, MeshStandar
         const geometry = mergeGeometries(geometries);
         geometries.forEach((part) => part.dispose());
         if (!geometry) throw new Error("GitHubの草を組み立てられませんでした。");
-        const material = noticeMaterial(
-          new MeshStandardNodeMaterial({
-            transparent: true,
-            depthWrite: false,
-            roughness: 1,
-          }),
-        );
-        const sample = texture(source.animatedMap);
+        const material = new MeshStandardNodeMaterial({
+          transparent: true,
+          depthWrite: false,
+          roughness: 1,
+        });
+        material.userData.sharedNoticeSun = true;
+        const sample = new ConvertNode<"vec4">(materialReference("map", "texture"), "vec4");
         const timing = attribute("revealTiming", "vec2");
         material.colorNode = sample.rgb;
         material.opacityNode = sample.a.mul(
           time.sub(timing.x).div(timing.y.max(0.0001)).clamp(0, 1),
         );
-        surface = new Mesh(geometry, material);
+        const animated = noticeMaterial(material.clone());
+        animated.map = source.animatedMap;
+        surface = new Mesh(geometry, animated);
         surface.receiveShadow = true;
         surface.renderOrder = 1;
-        const logo = new Mesh(
-          new PlaneGeometry(source.width * scale, source.height * scale),
-          new MeshStandardMaterial({
-            map: source.stillMap,
-            transparent: true,
-            depthWrite: false,
-            roughness: 1,
-          }),
+        const logoGeometry = new PlaneGeometry(source.width * scale, source.height * scale);
+        logoGeometry.setAttribute(
+          "revealTiming",
+          new BufferAttribute(new Float32Array([-1, 1, -1, 1, -1, 1, -1, 1]), 2),
         );
+        material.map = source.stillMap;
+        const logo = new Mesh(logoGeometry, material);
         logo.position.set(0, 0.043, 0.0061);
         logo.receiveShadow = true;
         logo.renderOrder = 2;
