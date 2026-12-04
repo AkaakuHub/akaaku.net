@@ -1,7 +1,7 @@
 import { createBinaryAssetLoader } from "unified-asset-loader/application/loadBinaryAsset";
-import { readArtifactResponseBinary } from "unified-asset-loader/application/readArtifactResponseBinary";
 import { loadBrowserArtifact } from "unified-asset-loader/browser/browserArtifactLoader";
 import type { ContentArtifactLoadProgress } from "unified-asset-loader/domain/contentArtifactLoadProgress";
+import { fetchAssetBinary } from "./fetch-binary";
 
 let opfsAvailable: Promise<boolean> | undefined;
 
@@ -74,8 +74,5 @@ export async function loadAssetBinary(
       opfsAvailable = Promise.resolve(false);
     }
   }
-  signal.throwIfAborted();
-  const response = await fetch(source.url, { signal, priority });
-  if (!response.ok) throw new Error(`アセットの取得に失敗しました: HTTP ${response.status}`);
-  return readArtifactResponseBinary(response, source.bytes, reportProgress);
+  return fetchAssetBinary(source, signal, priority, reportProgress);
 }

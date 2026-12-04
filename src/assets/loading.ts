@@ -6,7 +6,7 @@ import type {
 } from "unified-asset-loader/domain/artifactLoadEntryState";
 import { resolveArtifactLoadSummary } from "unified-asset-loader/domain/artifactLoadSummary";
 import type { ArtifactLoadSummary } from "unified-asset-loader/domain/artifactLoadSummary";
-import { loadAssetBinary } from "./binary";
+import { fetchAssetBinary } from "./fetch-binary";
 import { asset } from "./catalog";
 import members from "./room-manifest.json";
 import { unpackAsset } from "./packing";
@@ -46,7 +46,7 @@ export function createRoomAssetLoader(progress: (summary: ArtifactLoadSummary) =
     if (!descriptor) throw new Error(`読み込み対象が登録されていません: ${id}`);
     const entry = asset(id);
     const result = runArtifactLoadStep(descriptor, report, (reportProgress) =>
-      loadAssetBinary(
+      fetchAssetBinary(
         entry,
         AbortSignal.any([controller.signal, AbortSignal.timeout(45_000)]),
         id === "room/initial.bin" ? "high" : "low",
