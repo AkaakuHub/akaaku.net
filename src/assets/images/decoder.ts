@@ -1,8 +1,9 @@
-import { scheduleBrowserArtifactPreparation } from "unified-asset-loader/browser/browserArtifactPreparationScheduler";
+import { BoundedTaskScheduler } from "unified-asset-loader/application/scheduling/boundedTaskScheduler";
 import type { DecodeRequest, DecodeResponse } from "./protocol";
 
 export function createImageDecoder() {
   const worker = new Worker(new URL("./decode.worker.ts", import.meta.url), { type: "module" });
+  const scheduler = new BoundedTaskScheduler(Math.min(navigator.hardwareConcurrency, 4));
   const pending = new Map<
     number,
     { resolve: (bitmap: ImageBitmap) => void; reject: (error: Error) => void }
@@ -33,7 +34,7 @@ export function createImageDecoder() {
   return {
     dispose,
     decode(bytes: Uint8Array, options: ImageBitmapOptions): Promise<ImageBitmap> {
-      return scheduleBrowserArtifactPreparation(4 * 1024 * 1024, async () => {
+      return scheduler.schedule(async () => {
         if (failure) throw failure;
         if (!(bytes.buffer instanceof ArrayBuffer))
           throw new Error("画像のバイト列が転送可能なバッファーではありません。");
