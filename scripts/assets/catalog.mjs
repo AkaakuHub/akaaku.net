@@ -28,11 +28,11 @@ function register(id, bytes) {
 }
 const roomIds = [
   paperStockAssetId,
-  ...materialAssetIds.filter((id) => id !== paperStockAssetId),
-  areaLightAssetId,
+  horizonTextureId,
   cloudTextureId,
   cloudFieldId,
-  horizonTextureId,
+  ...materialAssetIds.filter((id) => id !== paperStockAssetId),
+  areaLightAssetId,
 ];
 await mkdir(join(root, "room"), { recursive: true });
 const sources = await Promise.all(

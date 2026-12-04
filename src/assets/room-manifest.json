@@ -6,213 +6,213 @@
     "pack": "room/initial.bin"
   },
   {
-    "id": "materials/herringbone_parquet/color.webp",
+    "id": "environment/horizon.webp",
     "offset": 6352,
-    "bytes": 51596,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/herringbone_parquet/normal.webp",
-    "offset": 57952,
-    "bytes": 1874,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/herringbone_parquet/arm.webp",
-    "offset": 59832,
-    "bytes": 45536,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/painted_plaster_wall/color.webp",
-    "offset": 105368,
-    "bytes": 21564,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/painted_plaster_wall/normal.webp",
-    "offset": 126936,
-    "bytes": 6250,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/painted_plaster_wall/arm.webp",
-    "offset": 133192,
-    "bytes": 39954,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/school_ceiling/color.webp",
-    "offset": 173152,
-    "bytes": 53386,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/school_ceiling/normal.webp",
-    "offset": 226544,
-    "bytes": 20586,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/school_ceiling/roughness.webp",
-    "offset": 247136,
-    "bytes": 2784,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/oak_veneer_01/color.webp",
-    "offset": 249920,
-    "bytes": 29558,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/oak_veneer_01/normal.webp",
-    "offset": 279480,
-    "bytes": 1388,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/oak_veneer_01/arm.webp",
-    "offset": 280872,
-    "bytes": 57870,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/walnut_veneer/color.webp",
-    "offset": 338744,
-    "bytes": 16252,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/walnut_veneer/normal.webp",
-    "offset": 355000,
-    "bytes": 3106,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/walnut_veneer/arm.webp",
-    "offset": 358112,
-    "bytes": 48714,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/terlenka/color.webp",
-    "offset": 406832,
-    "bytes": 942,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/terlenka/normal.webp",
-    "offset": 407776,
-    "bytes": 274,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/terlenka/arm.webp",
-    "offset": 408056,
-    "bytes": 46970,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/Metal050B/color.webp",
-    "offset": 455032,
-    "bytes": 2278,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/Metal050B/normal.webp",
-    "offset": 457312,
-    "bytes": 286,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/Metal050B/arm.webp",
-    "offset": 457600,
-    "bytes": 25976,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/PaintedMetal001/color.webp",
-    "offset": 483576,
-    "bytes": 20612,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/PaintedMetal001/normal.webp",
-    "offset": 504192,
-    "bytes": 7992,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/PaintedMetal001/arm.webp",
-    "offset": 512184,
-    "bytes": 51520,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/Metal049B/normal.webp",
-    "offset": 563704,
-    "bytes": 272,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/Metal027/normal.webp",
-    "offset": 563976,
-    "bytes": 404,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/Paper001/normal.webp",
-    "offset": 564384,
-    "bytes": 3242,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/Paper001/roughness.webp",
-    "offset": 567632,
-    "bytes": 24228,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/Plastic010/color.webp",
-    "offset": 591864,
-    "bytes": 672,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/Plastic010/normal.webp",
-    "offset": 592536,
-    "bytes": 290,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "materials/Plastic010/roughness.webp",
-    "offset": 592832,
-    "bytes": 30046,
-    "pack": "room/initial.bin"
-  },
-  {
-    "id": "lighting/ltc.bin",
-    "offset": 622880,
-    "bytes": 65536,
+    "bytes": 152872,
     "pack": "room/initial.bin"
   },
   {
     "id": "environment/clouds.webp",
-    "offset": 688416,
+    "offset": 159224,
     "bytes": 139296,
     "pack": "room/initial.bin"
   },
   {
     "id": "environment/clouds.bin",
-    "offset": 827712,
+    "offset": 298520,
     "bytes": 8192,
     "pack": "room/initial.bin"
   },
   {
-    "id": "environment/horizon.webp",
-    "offset": 835904,
-    "bytes": 152872,
+    "id": "materials/herringbone_parquet/color.webp",
+    "offset": 306712,
+    "bytes": 51596,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/herringbone_parquet/normal.webp",
+    "offset": 358312,
+    "bytes": 1874,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/herringbone_parquet/arm.webp",
+    "offset": 360192,
+    "bytes": 45536,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/painted_plaster_wall/color.webp",
+    "offset": 405728,
+    "bytes": 21564,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/painted_plaster_wall/normal.webp",
+    "offset": 427296,
+    "bytes": 6250,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/painted_plaster_wall/arm.webp",
+    "offset": 433552,
+    "bytes": 39954,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/school_ceiling/color.webp",
+    "offset": 473512,
+    "bytes": 53386,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/school_ceiling/normal.webp",
+    "offset": 526904,
+    "bytes": 20586,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/school_ceiling/roughness.webp",
+    "offset": 547496,
+    "bytes": 2784,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/oak_veneer_01/color.webp",
+    "offset": 550280,
+    "bytes": 29558,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/oak_veneer_01/normal.webp",
+    "offset": 579840,
+    "bytes": 1388,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/oak_veneer_01/arm.webp",
+    "offset": 581232,
+    "bytes": 57870,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/walnut_veneer/color.webp",
+    "offset": 639104,
+    "bytes": 16252,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/walnut_veneer/normal.webp",
+    "offset": 655360,
+    "bytes": 3106,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/walnut_veneer/arm.webp",
+    "offset": 658472,
+    "bytes": 48714,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/terlenka/color.webp",
+    "offset": 707192,
+    "bytes": 942,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/terlenka/normal.webp",
+    "offset": 708136,
+    "bytes": 274,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/terlenka/arm.webp",
+    "offset": 708416,
+    "bytes": 46970,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/Metal050B/color.webp",
+    "offset": 755392,
+    "bytes": 2278,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/Metal050B/normal.webp",
+    "offset": 757672,
+    "bytes": 286,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/Metal050B/arm.webp",
+    "offset": 757960,
+    "bytes": 25976,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/PaintedMetal001/color.webp",
+    "offset": 783936,
+    "bytes": 20612,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/PaintedMetal001/normal.webp",
+    "offset": 804552,
+    "bytes": 7992,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/PaintedMetal001/arm.webp",
+    "offset": 812544,
+    "bytes": 51520,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/Metal049B/normal.webp",
+    "offset": 864064,
+    "bytes": 272,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/Metal027/normal.webp",
+    "offset": 864336,
+    "bytes": 404,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/Paper001/normal.webp",
+    "offset": 864744,
+    "bytes": 3242,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/Paper001/roughness.webp",
+    "offset": 867992,
+    "bytes": 24228,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/Plastic010/color.webp",
+    "offset": 892224,
+    "bytes": 672,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/Plastic010/normal.webp",
+    "offset": 892896,
+    "bytes": 290,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "materials/Plastic010/roughness.webp",
+    "offset": 893192,
+    "bytes": 30046,
+    "pack": "room/initial.bin"
+  },
+  {
+    "id": "lighting/ltc.bin",
+    "offset": 923240,
+    "bytes": 65536,
     "pack": "room/initial.bin"
   }
 ]

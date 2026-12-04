@@ -1,5 +1,7 @@
-import { readArtifactResponseBinary } from "unified-asset-loader/application/readArtifactResponseBinary";
-import type { ContentArtifactLoadProgress } from "unified-asset-loader/domain/contentArtifactLoadProgress";
+import {
+  contentArtifactLoadProgress,
+  type ContentArtifactLoadProgress,
+} from "unified-asset-loader/domain/contentArtifactLoadProgress";
 import { fetchStartupResource } from "./startup-fetch";
 
 export async function fetchAssetBinary(
@@ -13,21 +15,50 @@ export async function fetchAssetBinary(
   return readAssetBinary(response, source.bytes, reportProgress);
 }
 
-export function readAssetBinary(
+export async function readAssetBinary(
   response: Response,
   size: number,
   reportProgress?: (progress: ContentArtifactLoadProgress) => void,
-  receive?: (chunk: Uint8Array) => void,
-): Promise<Uint8Array> {
+  received?: (buffer: Uint8Array<ArrayBuffer>, length: number) => void,
+): Promise<Uint8Array<ArrayBuffer>> {
   if (!response.ok) throw new Error(`アセットの取得に失敗しました: HTTP ${response.status}`);
-  if (!receive || !response.body) return readArtifactResponseBinary(response, size, reportProgress);
-  const observed = response.body.pipeThrough(
-    new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, stream) {
-        receive(chunk);
-        stream.enqueue(chunk);
-      },
-    }),
-  );
-  return readArtifactResponseBinary(new Response(observed), size, reportProgress);
+  if (!Number.isSafeInteger(size) || size < 0 || !response.body)
+    throw new Error("アセットの受信サイズまたは本文が不正です。");
+
+  const buffer = new Uint8Array(size);
+  const reader = response.body.getReader();
+  let length = 0;
+  let reported = 0;
+  function report(): void {
+    reportProgress?.(
+      contentArtifactLoadProgress({
+        stage: "transfer",
+        stageCompleted: false,
+        networkReceivedBytes: length,
+        totalBytes: size,
+      }),
+    );
+    reported = length;
+  }
+
+  try {
+    report();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (length + value.byteLength > size)
+        throw new Error("受信したアセットが予定のサイズを超えています。");
+      buffer.set(value, length);
+      length += value.byteLength;
+      received?.(buffer, length);
+      if (length === size || length - reported >= 256 * 1024) report();
+    }
+    if (length !== size) throw new Error("受信したアセットのサイズが一致しません。");
+    return buffer;
+  } catch (error) {
+    await reader.cancel(error).catch(() => {});
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
 }

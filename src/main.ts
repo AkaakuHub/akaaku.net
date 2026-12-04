@@ -73,7 +73,8 @@ export async function startRoom(
   const camera = new PerspectiveCamera(62, 1, 0.05, 40);
   camera.position.set(0, 1.55, 0.45);
   const { materials, paperReady, loadRemaining } = loadMaterials(assets);
-  const skyReady = createSky(assets);
+  const imageDecodeReady = Promise.race([paperReady, assets.packReady]);
+  const skyReady = imageDecodeReady.then(() => createSky(assets));
   const lightTablesReady = loadAreaLightTables(rendererReady, assets);
   const printedNotices = printInitialNotices(
     printer,
@@ -100,8 +101,9 @@ export async function startRoom(
     weatherReady,
     clubroomReady,
     skyReady,
-    loadRemaining().then(() => performance.mark("room-textures-ready")),
+    imageDecodeReady.then(loadRemaining).then(() => performance.mark("room-textures-ready")),
     lightTablesReady,
+    assets.packReady,
   ]);
   const viewport = ui.canvas.getBoundingClientRect();
   if (viewport.width > 0 && viewport.height > 0) camera.aspect = viewport.width / viewport.height;
