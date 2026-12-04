@@ -58,6 +58,7 @@ export class DisplayPass {
     this.material.vertexNode = vec4(positionGeometry.xy, 0, 1);
     const encoded = new ConvertNode<"vec3">(sRGBTransferOETF(mapped), "vec3");
     this.material.fragmentNode = vec4(encoded, 1);
+    // 隣接画素を直接取得するため、FXAAの入出力を同じ解像度にそろえる。
     const antialiased = new ConvertNode<"vec4">(fxaa(this.antialiasSource), "vec4");
     this.pipeline = fullscreenQuad(vec4(antialiased.rgb, 1));
     this.motionOutput = fullscreenQuad(texture(this.filteredMotionTarget.texture));

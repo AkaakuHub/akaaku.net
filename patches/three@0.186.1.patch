@@ -660,6 +660,104 @@ index e96c4ae08d528fea66c58e5869923c1675822ac9..9f6648d69f51bd23af0ec35de7b1a89f
  			if ( info.messages.length === 0 ) continue;
  
  			const sourceLines = program.code.split( '\n' );
+diff --git a/examples/jsm/tsl/display/FXAANode.js b/examples/jsm/tsl/display/FXAANode.js
+index 5f17d8c685f317d914fcd9073812d64aff38b835..e309a2d8dfa6fe9028399a8aef8f17b29c558093 100644
+--- a/examples/jsm/tsl/display/FXAANode.js
++++ b/examples/jsm/tsl/display/FXAANode.js
+@@ -1,5 +1,5 @@
+ import { Vector2, TempNode } from 'three/webgpu';
+-import { Fn, uniformArray, select, float, NodeUpdateType, uv, dot, clamp, uniform, convertToTexture, smoothstep, bool, vec2, vec3, If, Loop, max, min, Break, abs } from 'three/tsl';
++import { Fn, uniformArray, select, float, NodeUpdateType, uv, dot, clamp, uniform, convertToTexture, smoothstep, bool, ivec2, vec2, vec3, If, Loop, max, min, Break, abs } from 'three/tsl';
+ 
+ /**
+  * Post processing node for applying FXAA. This node requires sRGB input
+@@ -72,7 +72,8 @@ class FXAANode extends TempNode {
+ 	 */
+ 	setup( /* builder */ ) {
+ 
+-		const textureNode = this.textureNode.bias( - 100 );
++		const source = this.textureNode;
++		const textureNode = source.bias( - 100 );
+ 		const uvNode = textureNode.uvNode || uv();
+ 
+ 		const EDGE_STEP_COUNT = float( 6 );
+@@ -95,12 +96,12 @@ class FXAANode extends TempNode {
+ 
+ 		} );
+ 
+-		const SampleLuminanceOffset = Fn( ( [ texSize, uv, uOffset, vOffset ] ) => {
++		const SampleLuminanceOffset = ( pixel, limits, x, y ) => {
+ 
+-			const shiftedUv = uv.add( texSize.mul( vec2( uOffset, vOffset ) ) );
+-			return SampleLuminance( shiftedUv );
++			const coords = clamp( pixel.add( ivec2( x, y ) ), ivec2( 0 ), limits.sub( ivec2( 1 ) ) );
++			return dot( source.load( coords ).rgb, vec3( 0.3, 0.59, 0.11 ) );
+ 
+-		} );
++		};
+ 
+ 		const ShouldSkipPixel = ( l ) => {
+ 
+@@ -109,19 +110,19 @@ class FXAANode extends TempNode {
+ 
+ 		};
+ 
+-		const SampleLuminanceNeighborhood = ( texSize, uv ) => {
++		const SampleLuminanceNeighborhood = ( pixel, limits, center ) => {
+ 
+-			const m = SampleLuminance( uv );
++			const m = dot( center.rgb, vec3( 0.3, 0.59, 0.11 ) );
+ 
+-			const n = SampleLuminanceOffset( texSize, uv, 0.0, - 1.0 );
+-			const e = SampleLuminanceOffset( texSize, uv, 1.0, 0.0 );
+-			const s = SampleLuminanceOffset( texSize, uv, 0.0, 1.0 );
+-			const w = SampleLuminanceOffset( texSize, uv, - 1.0, 0.0 );
++			const n = SampleLuminanceOffset( pixel, limits, 0.0, - 1.0 );
++			const e = SampleLuminanceOffset( pixel, limits, 1.0, 0.0 );
++			const s = SampleLuminanceOffset( pixel, limits, 0.0, 1.0 );
++			const w = SampleLuminanceOffset( pixel, limits, - 1.0, 0.0 );
+ 
+-			const ne = SampleLuminanceOffset( texSize, uv, 1.0, - 1.0 );
+-			const nw = SampleLuminanceOffset( texSize, uv, - 1.0, - 1.0 );
+-			const se = SampleLuminanceOffset( texSize, uv, 1.0, 1.0 );
+-			const sw = SampleLuminanceOffset( texSize, uv, - 1.0, 1.0 );
++			const ne = SampleLuminanceOffset( pixel, limits, 1.0, - 1.0 );
++			const nw = SampleLuminanceOffset( pixel, limits, - 1.0, - 1.0 );
++			const se = SampleLuminanceOffset( pixel, limits, 1.0, 1.0 );
++			const sw = SampleLuminanceOffset( pixel, limits, - 1.0, 1.0 );
+ 
+ 			const highest = max( s, e, n, w, m );
+ 			const lowest = min( s, e, n, w, m );
+@@ -303,11 +304,14 @@ class FXAANode extends TempNode {
+ 
+ 		const ApplyFXAA = Fn( ( [ uv, texSize ] ) => {
+ 
+-			const luminance = SampleLuminanceNeighborhood( texSize, uv );
+-			const finalUv = vec2( uv ).toVar();
++			const limits = ivec2( source.size() ).toVar();
++			const pixel = ivec2( uv.mul( vec2( limits ) ) ).toVar();
++			const result = source.load( pixel ).toVar();
++			const luminance = SampleLuminanceNeighborhood( pixel, limits, result );
+ 
+ 			If( ShouldSkipPixel( luminance ).not(), () => {
+ 
++				const finalUv = vec2( uv ).toVar();
+ 				const pixelBlend = DeterminePixelBlendFactor( luminance );
+ 				const edge = DetermineEdge( texSize, luminance );
+ 				const edgeBlend = DetermineEdgeBlendFactor( texSize, luminance, edge, uv );
+@@ -324,9 +328,11 @@ class FXAANode extends TempNode {
+ 
+ 				} );
+ 
++				result.assign( Sample( finalUv ) );
++
+ 			} );
+ 
+-			return Sample( finalUv );
++			return result;
+ 
+ 		} ).setLayout( {
+ 			name: 'FxaaPixelShader',
 diff --git a/src/math/Frustum.js b/src/math/Frustum.js
 index 177dcf1478bf44c3f5d32d38a0cac6c44932a952..af73337956fa7d9d48a87b9c7be4af8e8ba2e60a 100644
 --- a/src/math/Frustum.js

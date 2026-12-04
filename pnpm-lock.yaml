@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  three@0.186.1: a9ffc46d0c26cbc33b8d4b3afc33adcb27cce7697d301eb759ccab21c0e832f1
+  three@0.186.1: 954f5fb1e8c9cc1fc886ae73668c3a8c7314a80f63234957dce9a47e10902b76
 
 importers:
 
@@ -22,7 +22,7 @@ importers:
         version: 2.1.1
       three:
         specifier: ^0.186.1
-        version: 0.186.1(patch_hash=a9ffc46d0c26cbc33b8d4b3afc33adcb27cce7697d301eb759ccab21c0e832f1)
+        version: 0.186.1(patch_hash=954f5fb1e8c9cc1fc886ae73668c3a8c7314a80f63234957dce9a47e10902b76)
       unified-asset-loader:
         specifier: 0.1.1
         version: 0.1.1
@@ -2357,10 +2357,12 @@ packages:
   yuku-core@0.19.0:
     resolution: {integrity: sha512-kYK9e1XdfirNhkipzW0wmMcSWcVF/CWnuugodfVYRCUwvoBefweL9HzB96OiKEhsx78V5WbUxbJqlizMX869Qg==}
     engines: {node: '>=14.18.0'}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-parser@0.19.0:
     resolution: {integrity: sha512-XrBh9ZiQK5mJVRxZBAvD6LwRyAYrK3MFtH3+onyuxFL5hFD44EC3QOmIC1FjTj6H2MMwq46/NAI+NZxLZPZgxg==}
     engines: {node: '>=14.18.0'}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
@@ -3844,7 +3846,7 @@ snapshots:
 
   tapable@2.3.3: {}
 
-  three@0.186.1(patch_hash=a9ffc46d0c26cbc33b8d4b3afc33adcb27cce7697d301eb759ccab21c0e832f1): {}
+  three@0.186.1(patch_hash=954f5fb1e8c9cc1fc886ae73668c3a8c7314a80f63234957dce9a47e10902b76): {}
 
   tinybench@6.2.2: {}
 
