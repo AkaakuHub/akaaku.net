@@ -29,16 +29,20 @@ function fixture() {
 }
 
 describe("影の非同期準備", () => {
-  it("不透明な部材を影用の材質とカメラで準備し、元の設定を復元する", async () => {
+  it("同じ面の不透明な部材をまとめて準備し、元の設定を復元する", async () => {
     const f = fixture();
     const source = f.caster.material;
+    const other = new Mesh(f.caster.geometry, source);
+    other.castShadow = true;
+    f.scene.add(other);
     f.renderer.compileAsync.mockImplementation(async (object, camera, scene) => {
-      expect(object).toBe(f.caster);
+      expect(object.children).toEqual([f.caster, other]);
       expect(camera).toBe(f.light.shadow.camera);
       expect(scene).toBe(f.scene);
       expect(f.scene.overrideMaterial?.name).toBe("ShadowMaterial");
       expect(f.scene.overrideMaterial?.side).toBe(BackSide);
       expect(f.caster.material).toBe(source);
+      expect(f.caster.parent).toBe(f.scene);
     });
     await prepareShadows(f.renderer, f.scene);
     expect(f.renderer.compileAsync).toHaveBeenCalledOnce();

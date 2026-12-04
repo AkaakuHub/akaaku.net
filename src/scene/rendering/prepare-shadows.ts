@@ -1,5 +1,5 @@
-import { BackSide, DirectionalLight, FrontSide, Mesh } from "three";
-import type { Material, Scene } from "three";
+import { BackSide, DirectionalLight, FrontSide, Group, Mesh } from "three";
+import type { Material, Scene, Side } from "three";
 import { NodeMaterial, ShadowNode } from "three/webgpu";
 import type { Renderer } from "three/webgpu";
 
@@ -30,7 +30,7 @@ function opaque(material: Material): boolean {
 
 export async function prepareShadows(renderer: ShadowCompiler, scene: Scene): Promise<void> {
   const lights: DirectionalLight[] = [];
-  const casters: Mesh[] = [];
+  const castersBySide = new Map<Side, Group>();
   scene.traverseVisible((object) => {
     if (object instanceof DirectionalLight && object.castShadow && object.shadow.map)
       lights.push(object);
@@ -39,10 +39,26 @@ export async function prepareShadows(renderer: ShadowCompiler, scene: Scene): Pr
       object.castShadow &&
       !Array.isArray(object.material) &&
       opaque(object.material)
-    )
-      casters.push(object);
+    ) {
+      const { material } = object;
+      const side =
+        material.shadowSide ??
+        (material.side === FrontSide
+          ? BackSide
+          : material.side === BackSide
+            ? FrontSide
+            : material.side);
+      let batch = castersBySide.get(side);
+      if (!batch) {
+        batch = new Group();
+        batch.matrixWorldAutoUpdate = false;
+        castersBySide.set(side, batch);
+      }
+      // 元の親子関係とワールド座標を保ったまま描画対象だけをまとめる。
+      batch.children.push(object);
+    }
   });
-  if (lights.length === 0 || casters.length === 0) return;
+  if (lights.length === 0 || castersBySide.size === 0) return;
   const target = renderer.getRenderTarget();
   const override = scene.overrideMaterial;
   scene.updateMatrixWorld(true);
@@ -56,18 +72,9 @@ export async function prepareShadows(renderer: ShadowCompiler, scene: Scene): Pr
       try {
         scene.overrideMaterial = material;
         renderer.setRenderTarget(shadow.map);
-        for (const mesh of casters) {
-          const source = mesh.material;
-          if (Array.isArray(source)) throw new Error("影の材質が複数あります。");
-          material.side =
-            source.shadowSide !== null
-              ? source.shadowSide
-              : source.side === FrontSide
-                ? BackSide
-                : source.side === BackSide
-                  ? FrontSide
-                  : source.side;
-          await renderer.compileAsync(mesh, shadow.camera, scene);
+        for (const [shadowSide, casters] of castersBySide) {
+          material.side = shadowSide;
+          await renderer.compileAsync(casters, shadow.camera, scene);
         }
       } finally {
         material.side = side;
