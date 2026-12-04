@@ -67,7 +67,11 @@ export async function createRendering(
       return skyPass.visible;
     },
     observeHdr: (observer: HdrObserver) => renderer.observeHdr(observer),
-    toggleHdr: () => renderer.toggleHdr(),
+    toggleHdr() {
+      const enabled = renderer.toggleHdr();
+      display.invalidate();
+      return enabled;
+    },
     invalidate() {
       bundles?.updateLights();
       surfaces.invalidate();
