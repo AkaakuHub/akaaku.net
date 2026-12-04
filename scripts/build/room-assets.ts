@@ -29,6 +29,10 @@ export function prepareRoomAssets(): Plugin {
             ),
         );
         if (rooms.length !== 2) throw new Error("部室の先行取得先が見つかりません。");
+        const pack = outputs.find(
+          (output) => output.type === "asset" && output.names.includes("initial.bin"),
+        );
+        if (!pack) throw new Error("部室の初期素材の先行取得先が見つかりません。");
         const preloads = rooms.map(({ fileName }) => `/${fileName}`);
         return html.replace(
           "<!-- room-preloads -->",
@@ -40,6 +44,11 @@ export function prepareRoomAssets(): Plugin {
                 link.href = href;
                 document.head.append(link);
               }
+              const controller = new AbortController();
+              const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(45000)]);
+              const response = fetch(${JSON.stringify(`/${pack.fileName}`)}, {signal, priority: "high"});
+              void response.catch(() => {});
+              window.roomPackRequest = {controller, signal, response};
             }
           </script>`,
         );
