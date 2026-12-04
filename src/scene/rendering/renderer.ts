@@ -7,6 +7,7 @@ import { RoomRenderer } from "./room-renderer";
 import { WebGPUBackend } from "three/webgpu";
 import { renderingSession } from "./session";
 import { bindRenderingErrors } from "./errors";
+import { RenderingUnavailableError } from "./recovery";
 
 export async function createRoomRenderer(
   canvas: HTMLCanvasElement,
@@ -14,7 +15,11 @@ export async function createRoomRenderer(
 ): Promise<RoomRenderer> {
   ColorManagement.define({ [ExtendedSRGBColorSpace]: ExtendedSRGBColorSpaceImpl });
   const renderer = new RoomRenderer(canvas);
-  await renderer.init();
+  try {
+    await renderer.init();
+  } catch (cause) {
+    throw new RenderingUnavailableError("3D描画を初期化できませんでした。", { cause });
+  }
   renderingSession.setWebGPUActive(renderer.backend instanceof WebGPUBackend);
   renderer.refreshDisplay();
   bindRenderingErrors(renderer, recover);

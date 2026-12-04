@@ -1,4 +1,3 @@
-import { showTextVersion } from "../site/display";
 import { showLoadingFailure } from "./loading-failure";
 import { createLoadingState } from "./loading-state";
 import { createLoadingReadout } from "./loading-readout";
@@ -8,10 +7,8 @@ export type Loading = ReturnType<typeof createLoading>;
 
 export function createLoading(root: HTMLElement) {
   const panel = root.querySelector<HTMLElement>(".loading");
-  const progress = root.querySelector<HTMLProgressElement>("[data-loading-progress]");
-  const percent = root.querySelector<HTMLElement>("[data-loading-percent]");
-  if (!panel || !progress || !percent) throw new Error("読み込み状態の表示先が見つかりません。");
-  const readout = createLoadingReadout(panel, progress, percent);
+  if (!panel) throw new Error("読み込み状態の表示先が見つかりません。");
+  const readout = createLoadingReadout(panel);
   const startedAt = performance.now();
   root.setAttribute("aria-busy", "true");
   root.dataset.loading = "true";
@@ -25,14 +22,12 @@ export function createLoading(root: HTMLElement) {
     root.setAttribute("aria-busy", "false");
     delete root.dataset.loading;
     if (!panel.isConnected) root.append(panel);
-    showTextVersion();
   };
   const update = (): void => {
     if (state.status !== "loading") return;
     readout.update(state.value);
   };
   return {
-    ready: readout.ready,
     progress(completed: number, total: number): void {
       state.advance("materials", completed, total);
       update();
@@ -44,7 +39,8 @@ export function createLoading(root: HTMLElement) {
     complete(): void {
       if (state.status !== "loading") return;
       state.complete();
-      readout.complete();
+      readout.update(1);
+      readout.stop();
       root.setAttribute("aria-busy", "false");
       delete root.dataset.loading;
       const duration = Math.min(180, (performance.now() - startedAt) * 0.04);

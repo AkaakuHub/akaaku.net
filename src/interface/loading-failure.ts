@@ -56,7 +56,11 @@ export function showLoadingFailure(panel: HTMLElement, error: unknown): void {
   copy.addEventListener("click", () => {
     void copyError();
   });
-  actions.append(retry, copy);
+  const textVersion = document.createElement("a");
+  textVersion.className = "loading-copy";
+  textVersion.href = "/?view=2d";
+  textVersion.textContent = "2D版を開く";
+  actions.append(retry, copy, textVersion);
   center.replaceChildren(title, actions, details);
   panel.classList.remove("loading-complete");
   panel.classList.add("loading-failed");

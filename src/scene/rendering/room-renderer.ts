@@ -37,17 +37,17 @@ export class RoomRenderer extends Renderer {
       alpha: false,
       outputType: active ? HalfFloatType : undefined,
     });
-    const forceWebGL = renderingSession.forceWebGL;
-    super(forceWebGL ? new WebGLBackend({ canvas }) : backend, {
+    const useWebGPU = !renderingSession.forceWebGL && Boolean(navigator.gpu);
+    super(useWebGPU ? backend : new WebGLBackend({ canvas }), {
       alpha: false,
       antialias: false,
       outputBufferType: HalfFloatType,
-      getFallback: forceWebGL
-        ? null
-        : (error: unknown) => {
+      getFallback: useWebGPU
+        ? (error: unknown) => {
             renderingDiagnostics.record(error, "WebGPU initialization failed");
             return new WebGLBackend({ canvas });
-          },
+          }
+        : null,
     });
     this.onError = (error: unknown) => {
       renderingDiagnostics.record(

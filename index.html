@@ -6,6 +6,15 @@
     <meta name="theme-color" content="#edf0e5" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141c19" media="(prefers-color-scheme: dark)" />
     <!-- loading-styles -->
+    <script>
+      const view = new URLSearchParams(location.search).get("view");
+      const crawler =
+        /(?:Googlebot|bingbot|DuckDuckBot|YandexBot|Baiduspider|Slurp|Google-InspectionTool|facebookexternalhit|Twitterbot|bingpreview|crawler|spider)/i.test(
+          navigator.userAgent,
+        );
+      if (view === "3d" || (view !== "2d" && !crawler))
+        document.documentElement.dataset.view = "room";
+    </script>
     <link rel="stylesheet" href="/src/site/site.css" />
     <meta
       name="description"
@@ -68,7 +77,7 @@
   </head>
   <body>
     <div id="site"><!-- site-content --></div>
-    <div id="app" hidden>
+    <div id="app">
       <section class="loading" aria-label="部室を読み込んでいます">
         <div class="loading-center">
           <div class="loading-frame" aria-hidden="true">
@@ -90,6 +99,7 @@
               ><span data-loading-digit>0</span><span data-loading-digit>0</span
               ><span>%</span></span
             >
+            <span data-loading-time class="loading-time" aria-hidden="true">0.00s</span>
           </div>
         </div>
         <footer class="loading-footer">

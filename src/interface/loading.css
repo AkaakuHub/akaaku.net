@@ -205,6 +205,17 @@ body {
   overflow: hidden;
   clip-path: inset(50%);
 }
+.loading-time {
+  position: absolute;
+  top: 100%;
+  width: 100%;
+  text-align: center;
+  font:
+    300 11px ui-monospace,
+    monospace;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
+}
 .loading-footer:has(noscript p) {
   position: static;
   width: auto;
@@ -269,7 +280,7 @@ body {
   justify-content: center;
   width: 100%;
 }
-.loading-actions > button {
+.loading-actions > :is(button, a) {
   width: auto;
   height: auto;
 }
@@ -395,4 +406,8 @@ body {
   .loading-retry > svg {
     transition: none;
   }
+}
+:root[data-view="room"] #site,
+:root:not([data-view="room"]) #app {
+  display: none;
 }

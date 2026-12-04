@@ -104,7 +104,6 @@ export function createWeatherAudio() {
   window.addEventListener("pageshow", () => {
     if (context && !muted && !disposed) unlock();
   });
-  if (navigator.userActivation.hasBeenActive) unlock();
   return {
     start(): void {
       ready = true;

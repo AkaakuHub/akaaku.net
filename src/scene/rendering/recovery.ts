@@ -2,6 +2,8 @@ const backendKey = "akaakuhub:rendering-backend";
 const contextRetryKey = "akaakuhub:webgl-context-retried";
 const buildKey = "akaakuhub:rendering-build";
 
+export class RenderingUnavailableError extends Error {}
+
 export class RenderingContextLostError extends Error {
   constructor(api: string, message: string) {
     super(`${api}との接続が失われました: ${message}`);

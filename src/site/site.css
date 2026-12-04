@@ -9,8 +9,3 @@
   color: #292524;
   font-family: system-ui, sans-serif;
 }
-
-#site[hidden],
-#app[hidden] {
-  display: none;
-}
