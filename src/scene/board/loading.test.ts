@@ -75,6 +75,22 @@ describe("掲示の非同期印刷", () => {
     });
   });
 
+  it("初回に使った記事は自動で刷り直さず手動で更新できる", async () => {
+    vi.mocked(loadSiteContent).mockResolvedValue({ articles: [] });
+    vi.mocked(loadArticleThumbnails).mockResolvedValue(new Map());
+    const update = vi.fn(async () => {});
+    const loader = createBoardLoader(update);
+    loader.preload();
+    await vi.waitFor(() => expect(loader.takeReady()?.status).toBe("ready"));
+    expect(loader.takeReady()).toBeUndefined();
+    await loader.refresh(false);
+    expect(update).not.toHaveBeenCalled();
+    expect(loadSiteContent).toHaveBeenCalledOnce();
+    await loader.refresh(true);
+    expect(revokeSiteContent).toHaveBeenCalledOnce();
+    expect(loadSiteContent).toHaveBeenCalledTimes(2);
+  });
+
   it("Workerの印刷が完了するまで画像を解放しない", async () => {
     const close = vi.fn();
     const bitmap: ImageBitmap = { width: 640, height: 336, close };

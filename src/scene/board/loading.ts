@@ -3,9 +3,13 @@ import { loadArticleThumbnails } from "../../content/thumbnails";
 import type { BoardState } from "./notices";
 import type { SiteContent } from "../../content/schema";
 
+type ReadyBoardState = Extract<BoardState, { status: "ready" }>;
+
 export function createBoardLoader(update: (state: BoardState) => Promise<void>) {
   let active: AbortController | undefined;
   let initial: Promise<BoardState> | undefined;
+  let ready: ReadyBoardState | undefined;
+  let consumed = false;
   async function prepare(): Promise<BoardState> {
     const controller = new AbortController();
     try {
@@ -22,14 +26,31 @@ export function createBoardLoader(update: (state: BoardState) => Promise<void>) 
   }
   return {
     preload(): void {
-      initial ??= prepare();
+      if (initial) return;
+      const request = prepare();
+      initial = request;
+      void request.then((state) => {
+        if (initial === request && state.status === "ready") ready = state;
+      });
+    },
+    takeReady(): ReadyBoardState | undefined {
+      const state = ready;
+      if (state) {
+        consumed = true;
+        initial = undefined;
+        ready = undefined;
+      }
+      return state;
     },
     async refresh(revoke: boolean): Promise<void> {
+      if (!revoke && consumed) return;
+      consumed = false;
       active?.abort();
       const controller = new AbortController();
       active = controller;
       const prefetched = initial;
       initial = undefined;
+      ready = undefined;
       if (revoke && prefetched)
         void prefetched.then((state) => {
           if (state.status === "ready")

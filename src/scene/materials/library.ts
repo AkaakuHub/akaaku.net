@@ -47,7 +47,11 @@ export function loadMaterials(assets: RoomAssetLoader) {
   };
   const loadPaper = loader.pending.get(materials.paper.map);
   if (!loadPaper) throw new Error("紙の画像が登録されていません。");
-  const paperReady = loadPaper();
+  const paperReady = loadPaper().then(() => {
+    const stock = materials.paper.map.image;
+    if (!stock) throw new Error("紙の画像が準備されていません。");
+    return stock;
+  });
   return {
     materials,
     paperReady,

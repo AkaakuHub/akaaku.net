@@ -75,7 +75,12 @@ export async function startRoom(
   const { materials, paperReady, loadRemaining } = loadMaterials(assets);
   const skyReady = createSky(assets);
   const lightTablesReady = loadAreaLightTables(rendererReady, assets);
-  const printedNotices = printInitialNotices(printer, materials.paper.map, paperReady, avatarReady);
+  const printedNotices = printInitialNotices(
+    printer,
+    paperReady,
+    avatarReady,
+    boardLoader.takeReady,
+  );
   const clubroomReady = paperReady.then(async () => {
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     return assembleClubroom(
