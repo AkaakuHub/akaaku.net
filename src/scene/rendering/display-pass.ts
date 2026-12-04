@@ -3,7 +3,7 @@ import type { Texture } from "three";
 import { ConvertNode, MeshBasicNodeMaterial, QuadMesh, WebGPUBackend } from "three/webgpu";
 import type { Node } from "three/webgpu";
 import type { RoomRenderer } from "./room-renderer";
-import { positionGeometry, sRGBTransferOETF, texture, uniform, vec4 } from "three/tsl";
+import { positionGeometry, sRGBTransferOETF, texture, uniform, uv, vec4 } from "three/tsl";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { DisplayState } from "./display-state";
 import { displayTone } from "./display-tone";
@@ -35,7 +35,7 @@ export class DisplayPass {
     depthBuffer: false,
   });
   private target = this.staticTarget;
-  private readonly antialiasSource = texture(this.staticTarget.texture);
+  private readonly antialiasSource = texture(this.staticTarget.texture, uv());
   private readonly exposure = uniform(1);
   private readonly headroom = uniform(1);
   private readonly material = new MeshBasicNodeMaterial({
