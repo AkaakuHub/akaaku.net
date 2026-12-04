@@ -1,6 +1,6 @@
 import { ColorManagement, HalfFloatType, NoToneMapping, RenderTarget } from "three";
 import type { Texture } from "three";
-import { ConvertNode, MeshBasicNodeMaterial, QuadMesh } from "three/webgpu";
+import { ConvertNode, MeshBasicNodeMaterial, QuadMesh, WebGPUBackend } from "three/webgpu";
 import type { Node } from "three/webgpu";
 import type { RoomRenderer } from "./room-renderer";
 import { positionGeometry, sRGBTransferOETF, texture, uniform, vec4 } from "three/tsl";
@@ -54,7 +54,8 @@ export class DisplayPass {
     source: Texture,
   ) {
     this.source = texture(source);
-    const mapped = displayTone(this.source.rgb, this.exposure, this.headroom);
+    const headroom = renderer.backend instanceof WebGPUBackend ? this.headroom : undefined;
+    const mapped = displayTone(this.source.rgb, this.exposure, headroom);
     this.material.vertexNode = vec4(positionGeometry.xy, 0, 1);
     const encoded = new ConvertNode<"vec3">(sRGBTransferOETF(mapped), "vec3");
     this.material.fragmentNode = vec4(encoded, 1);
