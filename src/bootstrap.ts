@@ -1,4 +1,5 @@
 import { showTextVersion } from "./site/display";
+import { retryRoomModules, roomModulesLoaded } from "./site/room-modules";
 import { createLoading } from "./interface/loading";
 import { loadTokyoWeather } from "./weather/client";
 import { createRoomAssetLoader } from "./assets/loading";
@@ -43,6 +44,7 @@ export async function startRoomPage(
       .catch((error: unknown) => renderingDiagnostics.record(error, "Interface font"));
     const fontsReady = prepareBoardHeadingFont();
     const room = await roomReady;
+    roomModulesLoaded();
     await room.startRoom(
       root,
       loading,
@@ -57,6 +59,7 @@ export async function startRoomPage(
     printer?.dispose(error);
     if (assets) assets.abort(error);
     else pack.abort(error);
+    if (retryRoomModules(error)) return;
     if (error instanceof RenderingUnavailableError) {
       renderingDiagnostics.record(error, "Renderer initialization failed");
       showTextVersion();
