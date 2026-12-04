@@ -3,6 +3,7 @@ import { createLoading } from "./interface/loading";
 import { loadTokyoWeather } from "./weather/client";
 import { createRoomAssetLoader } from "./assets/loading";
 import type { RoomAssetLoader } from "./assets/loading";
+import type { fetchRoomPack } from "./assets/room-pack";
 import { createWeatherAudio } from "./scene/audio";
 import { loadProfileAvatar } from "./content/avatar";
 import { prepareBoardFont, prepareBoardHeadingFont } from "./assets/typography";
@@ -10,7 +11,10 @@ import { createPaperPrinter, type PaperPrinter } from "./scene/board/printing";
 import { renderingDiagnostics, renderingSession } from "./scene/rendering/session";
 import { RenderingUnavailableError } from "./scene/rendering/recovery";
 
-export async function startRoomPage(roomReady: Promise<typeof import("./main")>): Promise<void> {
+export async function startRoomPage(
+  roomReady: Promise<typeof import("./main")>,
+  pack: ReturnType<typeof fetchRoomPack>,
+): Promise<void> {
   const root = document.querySelector<HTMLElement>("#app");
   if (!root) throw new Error("表示先が見つかりません。");
   const loading = createLoading(root);
@@ -31,7 +35,9 @@ export async function startRoomPage(roomReady: Promise<typeof import("./main")>)
     printer = createPaperPrinter();
     const weatherReady = loadTokyoWeather();
     const avatarReady = loadProfileAvatar();
-    assets = createRoomAssetLoader((summary) => loading.progress(summary.progressPercent, 100));
+    assets = createRoomAssetLoader(pack, (summary) =>
+      loading.progress(summary.progressPercent, 100),
+    );
     void import("./assets/fonts/board-text.css")
       .then(() => prepareBoardFont(""))
       .catch((error: unknown) => renderingDiagnostics.record(error, "Interface font"));
@@ -49,7 +55,8 @@ export async function startRoomPage(roomReady: Promise<typeof import("./main")>)
     );
   } catch (error) {
     printer?.dispose(error);
-    assets?.abort(error);
+    if (assets) assets.abort(error);
+    else pack.abort(error);
     if (error instanceof RenderingUnavailableError) {
       renderingDiagnostics.record(error, "Renderer initialization failed");
       showTextVersion();
