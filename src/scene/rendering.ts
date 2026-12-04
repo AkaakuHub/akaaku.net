@@ -43,15 +43,18 @@ export async function createRendering(
     camera,
     bundles?.root,
   );
+  const skyPass = new SkyPass(sky.object, camera);
   const surfaces = new ScenePass(
     scene,
     camera,
     [monitor, ...fanSurfaces, contributions],
-    (renderer, target) => dynamic.renderStatic(renderer, target),
+    (renderer, target) => {
+      dynamic.renderStatic(renderer, target);
+      if (!sky.moving && skyPass.visible) skyPass.render(renderer, target);
+    },
     frame,
   );
   const weather = new WeatherPass(camera);
-  const skyPass = new SkyPass(sky.object, camera);
   const display = new DisplayPass(renderer, frame.target.texture);
   if (skyPass.visible) {
     await skyPass.prepare(renderer, frame.target);
@@ -109,11 +112,11 @@ export async function createRendering(
       transforms.update();
       if (dynamic.setActive(computerActive, contributionsActive)) surfaces.invalidate();
       const precipitation = weather.active;
-      const skyVisible = skyPass.visible;
-      const compose = skyVisible || (!moving && dynamic.visible) || precipitation;
+      const drawSky = skyPass.visible && (moving || sky.moving);
+      const compose = drawSky || (!moving && dynamic.visible) || precipitation;
       const input = surfaces.render(renderer, motionFrame, moving, compose);
       if (compose) {
-        if (skyVisible) skyPass.render(renderer, input);
+        if (drawSky) skyPass.render(renderer, input);
         if (!moving) dynamic.render(renderer, input);
         if (precipitation) weather.render(renderer, input);
       }
