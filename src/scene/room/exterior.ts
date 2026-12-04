@@ -1,4 +1,5 @@
-import { BoxGeometry, Group, InstancedMesh, Matrix4 } from "three";
+import { BoxGeometry, Group, Mesh } from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { MetalMaterials } from "../materials/metal";
 import type { ArchitectureMaterials } from "./materials/architecture";
 import { box } from "../primitives";
@@ -48,14 +49,17 @@ export function createExterior(materials: ArchitectureMaterials, metals: MetalMa
     box(balcony, [1.57, 0.1, 0.1], [-3.525, 0.03, z], concrete);
     for (let index = 1; index < 12; index++) bars.push([-4.31 + (1.57 * index) / 12, z]);
   }
-  const infill = new InstancedMesh(new BoxGeometry(0.018, 0.9, 0.018), railing, bars.length);
+  const bar = new BoxGeometry(0.018, 0.9, 0.018);
+  const parts = bars.map(([x, z]) =>
+    bar.clone().translate(Math.fround(x), Math.fround(0.63), Math.fround(z)),
+  );
+  const geometry = mergeGeometries(parts);
+  bar.dispose();
+  for (const part of parts) part.dispose();
+  if (!geometry) throw new Error("手すりの格子を結合できませんでした。");
+  const infill = new Mesh(geometry, railing);
   infill.name = "balcony-infill";
-  const matrix = new Matrix4();
-  for (const [index, [x, z]] of bars.entries())
-    infill.setMatrixAt(index, matrix.makeTranslation(x, 0.63, z));
   infill.castShadow = infill.receiveShadow = true;
-  infill.computeBoundingBox();
-  infill.computeBoundingSphere();
   balcony.add(infill);
   return exterior;
 }
