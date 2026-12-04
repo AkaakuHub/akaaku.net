@@ -25,9 +25,7 @@ export const cloudCoordinates = Fn(
 
 export const skyColor = Fn(
   ({
-    partly,
-    overcast,
-    evening,
+    photographs,
     daylight,
     twilight,
     brightness,
@@ -39,9 +37,11 @@ export const skyColor = Fn(
     cloud,
     exposure,
   }: {
-    partly: Node<"vec3">;
-    overcast: Node<"vec3">;
-    evening: Node<"vec3">;
+    photographs?: {
+      partly: Node<"vec3">;
+      overcast: Node<"vec3">;
+      evening: Node<"vec3">;
+    };
     daylight: Node<"float">;
     twilight: Node<"float">;
     brightness: Node<"float">;
@@ -56,22 +56,27 @@ export const skyColor = Fn(
     const horizon = float(1).sub(direction.y.max(0)).pow(3).toVar();
     const edge = vec3(0.58, 0.76, 0.94);
     const clear = mix(vec3(0.075, 0.3, 0.68), edge, horizon);
-    const photograph = mix(partly, overcast, smoothstep(0.45, 1, cloud)).toVar();
-    const daytime = mix(clear, photograph, smoothstep(0, 0.5, cloud));
-    const glow = direction.dot(sun).max(0).pow(3);
-    const sunset = mix(evening, vec3(0.46, 0.25, 0.22), horizon.mul(glow).mul(0.15)).toVar();
-    const lit = mix(daytime, sunset, twilight);
-    const luminance = photograph.dot(vec3(0.2126, 0.7152, 0.0722));
     const night = mix(vec3(0.001, 0.003, 0.009), vec3(0.008, 0.014, 0.029), horizon).toVar();
-    const cloudiness = smoothstep(0.48, 0.9, partly.r.div(partly.b.max(0.001)));
-    const cloudAlpha = mix(
-      cloudiness.mul(smoothstep(0, 0.5, cloud)),
-      1,
-      smoothstep(0.5, 1, cloud),
-    ).toVar();
-    const nightClouds = night.add(vec3(0.008, 0.009, 0.012).mul(luminance).mul(cloudAlpha));
     const haze = smoothstep(-0.015, 0.09, direction.y);
-    const horizonColor = mix(night, mix(edge, sunset, twilight).mul(3.8).mul(brightness), daylight);
+    let lit: Node<"vec3"> = clear;
+    let nightClouds: Node<"vec3"> = night;
+    let horizonTint: Node<"vec3"> = edge;
+    let cloudAlpha: Node<"float"> = float(0);
+    if (photographs) {
+      const { partly, overcast, evening } = photographs;
+      const cover = smoothstep(0, 0.5, cloud);
+      const photograph = mix(partly, overcast, smoothstep(0.45, 1, cloud)).toVar();
+      const daytime = mix(clear, photograph, cover);
+      const glow = direction.dot(sun).max(0).pow(3);
+      const sunset = mix(evening, vec3(0.46, 0.25, 0.22), horizon.mul(glow).mul(0.15)).toVar();
+      const cloudiness = smoothstep(0.48, 0.9, partly.r.div(partly.b.max(0.001)));
+      cloudAlpha = mix(cloudiness.mul(cover), 1, smoothstep(0.5, 1, cloud)).toVar();
+      const luminance = photograph.dot(vec3(0.2126, 0.7152, 0.0722));
+      nightClouds = night.add(vec3(0.008, 0.009, 0.012).mul(luminance).mul(cloudAlpha));
+      lit = mix(daytime, sunset, twilight);
+      horizonTint = mix(edge, sunset, twilight);
+    }
+    const horizonColor = mix(night, horizonTint.mul(3.8).mul(brightness), daylight);
     const color = mix(
       horizonColor,
       mix(nightClouds, lit.mul(3.8).mul(brightness), daylight),

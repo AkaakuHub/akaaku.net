@@ -72,36 +72,35 @@ export async function createSky(assets: RoomAssetLoader) {
     }),
     "vec2",
   );
-  const material = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false });
-  material.positionNode = positionLocal.add(cameraPosition);
   const photographCoordinates = vec2(coordinates.x, coordinates.y.div(3));
   const dx = dFdx(photographCoordinates);
   const dy = dFdy(photographCoordinates);
   const gradientX = vec2(dx.x.sub(round(dx.x)), dx.y);
   const gradientY = vec2(dy.x.sub(round(dy.x)), dy.y);
-  material.colorNode = new ConvertNode<"vec3">(
-    skyColor({
-      partly: texture(clouds, photographCoordinates).grad(gradientX, gradientY).rgb,
-      overcast: texture(clouds, photographCoordinates.add(vec2(0, 1 / 3))).grad(
-        gradientX,
-        gradientY,
-      ).rgb,
-      evening: texture(clouds, photographCoordinates.add(vec2(0, 2 / 3))).grad(gradientX, gradientY)
-        .rgb,
-      daylight: uniforms.daylight,
-      twilight: uniforms.twilight,
-      brightness: uniforms.brightness,
-      stars: uniforms.stars,
-      direction,
-      sun: uniforms.sun,
-      moon: uniforms.moon,
-      moonFraction: uniforms.moonFraction,
-      cloud: uniforms.cloud,
-      exposure: cameraExposure,
-    }),
-    "vec3",
-  );
-  const object = new Mesh(new SphereGeometry(30, 24, 12), material);
+  const photographs = {
+    partly: texture(clouds, photographCoordinates).grad(gradientX, gradientY).rgb,
+    overcast: texture(clouds, photographCoordinates.add(vec2(0, 1 / 3))).grad(gradientX, gradientY)
+      .rgb,
+    evening: texture(clouds, photographCoordinates.add(vec2(0, 2 / 3))).grad(gradientX, gradientY)
+      .rgb,
+  };
+  function createMaterial(usePhotographs: boolean): MeshBasicNodeMaterial {
+    const material = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false });
+    material.positionNode = positionLocal.add(cameraPosition);
+    material.colorNode = new ConvertNode<"vec3">(
+      skyColor({
+        ...uniforms,
+        photographs: usePhotographs ? photographs : undefined,
+        direction,
+        exposure: cameraExposure,
+      }),
+      "vec3",
+    );
+    return material;
+  }
+  const clear = createMaterial(false);
+  const photographed = createMaterial(true);
+  const object = new Mesh(new SphereGeometry(30, 24, 12), clear);
   object.name = "world-sky";
   object.matrixAutoUpdate = false;
   return {
@@ -116,6 +115,7 @@ export async function createSky(assets: RoomAssetLoader) {
     advance: (seconds: number) => field.advance(seconds),
     update(state: ReturnType<typeof roomCelestialLighting>, weather: TokyoWeather): void {
       const appearance = skyAppearance(state.sunAltitude, weather);
+      object.material = appearance.cloud > 0 || appearance.twilight > 0 ? photographed : clear;
       horizon.update(state, appearance);
       field.update(weather, appearance.cloud);
       source.copy(state.direction);
