@@ -32,6 +32,7 @@ import { bindHdrControl } from "./interface/hdr";
 import { finishFirstFrame } from "./scene/rendering/first-frame";
 import { createControlIntroduction } from "./interface/control-introduction";
 import type { PaperPrinter } from "./scene/board/printing";
+import { printInitialNotices } from "./scene/board/printing/initial";
 import { createRoomPassages } from "./interface/passages";
 import { observeDisplayVisibility } from "./scene/rendering/display-lifecycle";
 import { createSky } from "./scene/daylight/sky";
@@ -52,11 +53,9 @@ export async function startRoom(
   const ui = createInterface(root);
   const boardLoader = createBoardLoader(async (state) => {
     const printed = await board.setState(state);
-    if (prepared) {
-      for (const map of printed) renderer.initTexture(map);
-      controls.syncNotices();
-      invalidate();
-    }
+    for (const map of printed) renderer.initTexture(map);
+    controls.syncNotices();
+    invalidate();
     if (view.state.mode === "notice") ui.setView(view.state, noticeList[view.state.index]);
   });
   boardLoader.preload();
@@ -73,14 +72,21 @@ export async function startRoom(
   const scene = new Scene();
   const camera = new PerspectiveCamera(62, 1, 0.05, 40);
   camera.position.set(0, 1.55, 0.45);
-  const materialLoading = loadMaterials(assets);
+  const { materials, paperReady, loadRemaining } = loadMaterials(assets);
   const skyReady = createSky(assets);
   const lightTablesReady = loadAreaLightTables(rendererReady, assets);
-  const { materials } = materialLoading;
-  const boardAssetsReady = Promise.all([avatarReady, fontsReady]).then(([avatar]) => avatar);
-  const clubroomReady = materialLoading.paperReady.then(() =>
-    assembleClubroom(scene, materials, boardAssetsReady, batchStaticMeshes, printer),
-  );
+  const printedNotices = printInitialNotices(printer, materials.paper.map, paperReady, avatarReady);
+  const clubroomReady = paperReady.then(async () => {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    return assembleClubroom(
+      scene,
+      materials,
+      printedNotices,
+      fontsReady,
+      batchStaticMeshes,
+      printer,
+    );
+  });
   const [
     renderer,
     initialWeather,
@@ -91,7 +97,7 @@ export async function startRoom(
     weatherReady,
     clubroomReady,
     skyReady,
-    materialLoading.loadRemaining().then(() => performance.mark("room-textures-ready")),
+    loadRemaining().then(() => performance.mark("room-textures-ready")),
     lightTablesReady,
   ]);
   const viewport = ui.canvas.getBoundingClientRect();

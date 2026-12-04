@@ -2,6 +2,7 @@ import { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry } f
 import type { Object3D, Scene } from "three";
 import { createBoard } from "./board";
 import type { PaperPrinter } from "./board/printing";
+import type { printInitialNotices } from "./board/printing/initial";
 import { createFurniture } from "./furniture";
 import type { MaterialLibrary } from "./materials/library";
 import { createMetalMaterials } from "./materials/metal";
@@ -22,7 +23,8 @@ function isMonitor(object: Object3D | undefined): object is Mesh<PlaneGeometry, 
 export async function assembleClubroom(
   scene: Scene,
   materials: MaterialLibrary,
-  boardAssetsReady: Promise<ImageBitmap>,
+  printedNotices: ReturnType<typeof printInitialNotices>,
+  headingFontReady: Promise<void>,
   batchStaticMeshes: (scene: Scene, preserved: ReadonlySet<Object3D>) => Promise<void>,
   printer: PaperPrinter,
 ) {
@@ -31,13 +33,9 @@ export async function assembleClubroom(
   const props = createPropMaterials(materials);
   scene.add(createRoom(materials, metals, props), createFurniture(materials, metals, props));
   performance.mark("room-models-ready");
-  const avatar = await boardAssetsReady;
-  performance.mark("room-paper-start");
-  const [board, privacyPoster] = await Promise.all([
-    createBoard(metals, materials.paper, props, avatar, printer),
-    createPrivacyPoster(materials.paper, props, avatar, printer),
-  ]);
-  performance.mark("room-paper-ready");
+  const [printed] = await Promise.all([printedNotices, headingFontReady]);
+  const board = createBoard(metals, materials.paper, props, printer, printed);
+  const privacyPoster = createPrivacyPoster(materials.paper, props, printed.privacy);
   scene.add(board.group, privacyPoster.group);
   const lightSwitch = scene.getObjectByName("room-light-switch");
   const rocker = scene.getObjectByName("room-light-switch-rocker");

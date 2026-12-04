@@ -2,6 +2,7 @@ import type { PbrMaps } from "../materials/library";
 import { Group } from "three";
 import type { Texture } from "three";
 import type { PaperPrinter } from "./printing";
+import type { printInitialNotices } from "./printing/initial";
 import type { Object3D } from "three";
 import type { PropMaterials } from "../materials/props";
 import type { MetalMaterials } from "../materials/metal";
@@ -13,19 +14,24 @@ import { addMagnets } from "./magnets";
 
 export type { Notice } from "./notices";
 
-export async function createBoard(
+export function createBoard(
   metals: MetalMaterials,
   paperMaps: PbrMaps,
   props: PropMaterials,
-  avatar: ImageBitmap,
   printer: PaperPrinter,
-): Promise<{
+  {
+    notices: initial,
+    papers: printed,
+    avatar,
+    stock,
+  }: Awaited<ReturnType<typeof printInitialNotices>>,
+): {
   group: Group;
   notices: Map<Object3D, Notice>;
   papers: readonly ReturnType<typeof createPaper>[];
   contributions: ReturnType<typeof createPaper>;
   setState: (state: BoardState) => Promise<readonly Texture[]>;
-}> {
+} {
   const group = createFrame(metals, props);
   group.name = "notice-board";
   group.position.z = -2.12;
@@ -39,10 +45,6 @@ export async function createBoard(
   paperSurface.roughnessMap.channel = 1;
   let contributions: ReturnType<typeof createPaper> | undefined;
   const papers: ReturnType<typeof createPaper>[] = [];
-  const initial = boardNotices({ status: "loading" });
-  const stock = paperMaps.map.image;
-  if (!stock) throw new Error("紙の画像が準備されていません。");
-  const printed = await printer.print(initial, stock, avatar);
   for (const [index, notice] of initial.entries()) {
     const print = printed[index];
     if (!print) throw new Error("掲示の印刷結果がありません。");

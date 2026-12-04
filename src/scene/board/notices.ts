@@ -1,6 +1,7 @@
 import type { PaperLink } from "./paper-links";
 import type { SiteContent } from "../../content/schema";
 import { profile } from "../../content/profile";
+import { privacy } from "../../content/privacy";
 
 export interface Notice {
   links: readonly PaperLink[];
@@ -22,6 +23,18 @@ export interface BoardNotice extends Omit<Notice, "links" | "refreshable"> {
   stock: string;
   thumbnail: ImageBitmap | null;
 }
+
+export const privacyNotice: BoardNotice = {
+  kind: "privacy",
+  title: privacy.title,
+  size: [0.68, 1],
+  link: null,
+  position: [0, 0],
+  angle: 0,
+  ink: "#253b31",
+  stock: "#f3eee0",
+  thumbnail: null,
+};
 
 export function boardNotices(state: BoardState): BoardNotice[] {
   const notices: BoardNotice[] = [

@@ -45,11 +45,9 @@ export function loadMaterials(assets: RoomAssetLoader) {
     paper: loadSet(materialDefinitions.paper),
     plastic: loadSet(materialDefinitions.plastic),
   };
-  const paperReady = Promise.all(
-    [materials.paper.map, materials.paper.normalMap, materials.paper.roughnessMap].map((map) =>
-      loader.pending.get(map)?.(),
-    ),
-  );
+  const loadPaper = loader.pending.get(materials.paper.map);
+  if (!loadPaper) throw new Error("紙の画像が登録されていません。");
+  const paperReady = loadPaper();
   return {
     materials,
     paperReady,
