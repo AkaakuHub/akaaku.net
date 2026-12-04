@@ -48,7 +48,7 @@ describe("GPUの進行に合わせたフレームの送信", () => {
     expect(f.render).toHaveBeenCalledTimes(6);
   });
 
-  it("未完了の送信を2フレームまでに制限し、待ち時間もアニメーションへ渡す", async () => {
+  it("描画の完了が遅い間は送信済みのフレームを消化してから次を描く", async () => {
     const f = fixture();
     f.scheduler.request();
     f.step();
@@ -60,9 +60,30 @@ describe("GPUの進行に合わせたフレームの送信", () => {
     expect(f.callbacks.size).toBe(0);
     f.completions[0]?.();
     await Promise.resolve();
+    expect(f.callbacks.size).toBe(0);
+    f.completions[1]?.();
+    await Promise.resolve();
     f.step();
     expect(f.render).toHaveBeenCalledTimes(3);
     expect(f.render.mock.calls[2]?.[1]).toBeCloseTo(0.084);
+  });
+
+  it("描画の完了が早くなれば2フレームを並行して処理できる", async () => {
+    const f = fixture();
+    f.scheduler.request();
+    f.step();
+    f.step();
+    f.step(100);
+    f.completions[0]?.();
+    await Promise.resolve();
+    f.completions[1]?.();
+    await Promise.resolve();
+    f.step();
+    f.completions[2]?.();
+    await Promise.resolve();
+    f.step();
+    f.step();
+    expect(f.render).toHaveBeenCalledTimes(5);
   });
 
   it("静止中の要求をまとめ、GPUの完了だけでは次を描画しない", async () => {
@@ -93,6 +114,10 @@ describe("GPUの進行に合わせたフレームの送信", () => {
     expect(f.callbacks.size).toBe(0);
     f.scheduler.setActive(true);
     f.scheduler.request();
+    f.step();
+    expect(f.render).toHaveBeenCalledTimes(2);
+    f.completions[1]?.();
+    await Promise.resolve();
     f.step();
     expect(f.render).toHaveBeenCalledTimes(3);
   });

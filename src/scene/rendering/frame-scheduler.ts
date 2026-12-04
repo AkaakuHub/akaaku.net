@@ -11,6 +11,7 @@ const browserClock: FrameClock = {
 };
 
 export class FrameScheduler {
+  private capacity = 2;
   private frame = 0;
   private previous = 0;
   private submitted = 0;
@@ -44,17 +45,21 @@ export class FrameScheduler {
   private readonly tick = (time: number): void => {
     this.frame = 0;
     if (!this.active) return;
-    if (this.submitted >= 2) {
+    if (this.submitted >= this.capacity) {
       this.waiting = true;
       return;
     }
     try {
+      const started = this.clock.now();
       const animate = this.render(time, (time - this.previous) / 1000);
       this.previous = time;
       this.submitted++;
       void this.completed().then(() => {
         this.submitted--;
-        if (!this.waiting || !this.active) return;
+        const elapsed = this.clock.now() - started;
+        if (elapsed >= 1000 / 30) this.capacity = 1;
+        else if (elapsed <= 1000 / 60) this.capacity = 2;
+        if (!this.waiting || !this.active || this.submitted >= this.capacity) return;
         this.waiting = false;
         this.request();
       }, this.fail);
