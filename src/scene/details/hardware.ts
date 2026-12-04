@@ -133,11 +133,11 @@ export class HardwareBatch {
     this.add(bolt, material, position, rotation);
   }
 
-  finish(parent: Object3D): void {
+  finish(parent: Object3D, mode: "instanced" | "merged" = "instanced"): void {
     const meshes: Mesh[] = [];
     for (const [material, pieces] of this.pieces) {
       const first = pieces.entries().next().value;
-      if (pieces.size === 1 && first && first[1].length > 1) {
+      if (mode === "instanced" && pieces.size === 1 && first && first[1].length > 1) {
         const [source, transforms] = first;
         const geometry = source.index ? source : mergeVertices(source, 0.0000001);
         const mesh = new InstancedMesh(geometry, material, transforms.length);

@@ -46,7 +46,7 @@ export function createWindow(
   chamferedBox(window, [0.32, 0.055, 4.13], [-2.43, 0.965, 0], sill, 0.0015);
   chamferedBox(window, [0.055, 0.115, 4.1], [-2.31, 0.9, 0], sill, 0.001);
   for (const x of [-2.546, -2.626]) box(window, [0.002, 0.006, 3.78], [x, 1.0605, 0], steel);
-  hardware.finish(window);
+  hardware.finish(window, "merged");
   const dust = props.paper.clone();
   dust.color.set("#8a8170");
   box(window, [0.018, 0.004, 3.82], [-2.53, 0.996, 0], dust);
