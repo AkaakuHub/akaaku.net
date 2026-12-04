@@ -37,18 +37,19 @@ function createPrintWorker() {
     dispose,
     print(
       notices: readonly BoardNotice[],
-      stock: ImageBitmap,
-      avatar: ImageBitmap,
-      language: ImageBitmap,
-      team: ImageBitmap,
+      stock: Blob,
+      avatar: Blob | null,
+      language: Blob | null,
+      team: Blob | null,
     ): Promise<PrintedPaper[]> {
       if (failure) return Promise.reject(failure);
       const id = nextId++;
       return new Promise((resolve, reject) => {
         pending.set(id, { resolve, reject });
         const request: PrintRequest = { id, notices, stock, avatar, language, team };
+        const transfer = notices.flatMap(({ thumbnail }) => (thumbnail ? [thumbnail] : []));
         try {
-          worker.postMessage(request);
+          worker.postMessage(request, { transfer });
         } catch (cause) {
           pending.delete(id);
           reject(cause instanceof Error ? cause : new Error(String(cause)));
@@ -58,34 +59,39 @@ function createPrintWorker() {
   };
 }
 
+async function loadIcon(url: string): Promise<Blob> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("掲示のアイコンを読み込めませんでした。");
+  return response.blob();
+}
+
 export function createPaperPrinter() {
   const workers = [createPrintWorker(), createPrintWorker()];
-  const iconsReady = Promise.all(
-    [languageUrl, teamUrl].map(async (url) => {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error("掲示のアイコンを読み込めませんでした。");
-      return createImageBitmap(await response.blob());
-    }),
-  );
+  const languageReady = loadIcon(languageUrl);
+  const teamReady = loadIcon(teamUrl);
+  void languageReady.catch(() => {});
+  void teamReady.catch(() => {});
   return {
     dispose(cause: unknown): void {
       for (const worker of workers) worker.dispose(cause);
     },
     async print(
       notices: readonly BoardNotice[],
-      stock: ImageBitmap,
-      avatar: ImageBitmap,
+      stock: Blob,
+      avatar: Blob | null = null,
     ): Promise<PrintedPaper[]> {
       const size = Math.ceil(notices.length / workers.length);
       if (size === 0) return [];
-      const [language, team] = await iconsReady;
-      if (!language || !team) throw new Error("掲示のアイコンが揃っていません。");
       const results = await Promise.allSettled(
-        workers.map((worker, index) => {
+        workers.map(async (worker, index) => {
           const batch = notices.slice(index * size, (index + 1) * size);
-          return batch.length === 0
-            ? Promise.resolve([])
-            : worker.print(batch, stock, avatar, language, team);
+          if (batch.length === 0) return [];
+          const needsProfile = batch.some(({ kind }) => kind === "profile");
+          const [language, team] = await Promise.all([
+            needsProfile ? languageReady : null,
+            batch.some(({ kind }) => kind === "portfolio") ? teamReady : null,
+          ]);
+          return worker.print(batch, stock, needsProfile ? avatar : null, language, team);
         }),
       );
       const papers = results.flatMap((result) =>

@@ -36,6 +36,10 @@ export function createRoomAssetLoader(
   const paper = entries.get(paperStockAssetId);
   if (!paper) throw new Error("紙の画像が登録されていません。");
   const streamed = streamPackMember(roomPack.bytes, paper);
+  const paperStock = streamed.bytes.then(
+    (bytes) => new Blob([bytes.slice()], { type: "image/webp" }),
+  );
+  void paperStock.catch(() => {});
   const images = createImageDecoder();
   let remaining = entries.size;
   let packed: Promise<Uint8Array> | undefined = runArtifactLoadStep(
@@ -80,6 +84,7 @@ export function createRoomAssetLoader(
   return {
     abort,
     load,
+    paperStock,
     loadImage: (id: string, options: ImageBitmapOptions) =>
       load(id, (bytes) => images.decode(bytes, options)),
   };

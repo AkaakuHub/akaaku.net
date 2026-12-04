@@ -4,11 +4,11 @@ import type { PaperPrinter } from ".";
 
 export async function printInitialNotices(
   printer: PaperPrinter,
-  paperReady: Promise<ImageBitmap>,
-  avatarReady: Promise<ImageBitmap>,
+  paperStock: Promise<Blob>,
+  avatarReady: Promise<Blob>,
   takeReady: ReturnType<typeof createBoardLoader>["takeReady"],
 ) {
-  const [stock, avatar] = await Promise.all([paperReady, avatarReady]);
+  const [stock, avatar] = await Promise.all([paperStock, avatarReady]);
   const ready = takeReady();
   performance.mark("room-paper-start");
   try {
@@ -18,7 +18,7 @@ export async function printInitialNotices(
     const privacy = papers.pop();
     if (!privacy || notices.length !== papers.length)
       throw new Error("初回の掲示をすべて印刷できませんでした。");
-    return { notices, papers, privacy, avatar, stock };
+    return { notices, papers, privacy, stock };
   } finally {
     if (ready) for (const bitmap of ready.thumbnails.values()) bitmap.close();
   }

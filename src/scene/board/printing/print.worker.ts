@@ -1,5 +1,6 @@
 import headingFontUrl from "../../../assets/fonts/yomogi/heading.woff2?url";
 import fontUrl from "../../../assets/fonts/zen-maru-gothic/board.woff2?url";
+import { materialBitmapOptions } from "../../../assets/images/options";
 import { printPaper } from "./paper";
 import type { PrintedPaper, PrintRequest, PrintResponse } from "./protocol";
 
@@ -24,10 +25,19 @@ self.addEventListener("message", (event: MessageEvent<PrintRequest>) => {
   const { id, notices, stock, avatar, language, team } = event.data;
   void (async () => {
     const papers: PrintedPaper[] = [];
+    let stockBitmap: ImageBitmap | undefined;
+    let avatarBitmap: ImageBitmap | null = null;
+    let languageBitmap: ImageBitmap | null = null;
+    let teamBitmap: ImageBitmap | null = null;
     try {
       const failure = await fontReady;
       if (failure instanceof Error) throw failure;
-      for (const notice of notices) papers.push(printPaper(notice, stock, avatar, language, team));
+      stockBitmap = await createImageBitmap(stock, materialBitmapOptions);
+      if (avatar) avatarBitmap = await createImageBitmap(avatar);
+      if (language) languageBitmap = await createImageBitmap(language);
+      if (team) teamBitmap = await createImageBitmap(team);
+      for (const notice of notices)
+        papers.push(printPaper(notice, stockBitmap, avatarBitmap, languageBitmap, teamBitmap));
       const response: PrintResponse = { id, ok: true, papers };
       self.postMessage(response, { transfer: papers.map((paper) => paper.bitmap) });
     } catch (cause) {
@@ -39,10 +49,10 @@ self.addEventListener("message", (event: MessageEvent<PrintRequest>) => {
       };
       self.postMessage(response);
     } finally {
-      stock.close();
-      avatar.close();
-      language.close();
-      team.close();
+      stockBitmap?.close();
+      avatarBitmap?.close();
+      languageBitmap?.close();
+      teamBitmap?.close();
       for (const notice of notices) notice.thumbnail?.close();
     }
   })();

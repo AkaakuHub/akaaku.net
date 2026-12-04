@@ -11,9 +11,9 @@ import { paintLink } from "../print/link";
 export function printPaper(
   print: BoardNotice,
   stock: ImageBitmap,
-  avatar: ImageBitmap,
-  language: ImageBitmap,
-  team: ImageBitmap,
+  avatar: ImageBitmap | null,
+  language: ImageBitmap | null,
+  team: ImageBitmap | null,
 ): PrintedPaper {
   const [sheetWidth, sheetHeight] = print.size;
   const canvas = new OffscreenCanvas(1, 1);
@@ -45,8 +45,14 @@ export function printPaper(
   } else if (print.kind === "article") {
     paintArticle(context, print, width, height);
   } else {
-    if (print.kind === "profile") paintProfile(context, avatar, language, width);
-    if (print.kind === "portfolio") links = paintPortfolio(context, width, height, team);
+    if (print.kind === "profile") {
+      if (!avatar || !language) throw new Error("プロフィール掲示の画像が揃っていません。");
+      paintProfile(context, avatar, language, width);
+    }
+    if (print.kind === "portfolio") {
+      if (!team) throw new Error("活動記録の画像が揃っていません。");
+      links = paintPortfolio(context, width, height, team);
+    }
     context.fillStyle = print.ink;
     if (print.link) {
       context.fillRect(margin, height - width * 0.085, width - margin * 2, 1);

@@ -7,6 +7,7 @@ import {
   Texture,
 } from "three";
 import type { RoomAssetLoader } from "../../assets/loading";
+import { materialBitmapOptions } from "../../assets/images/options";
 import { renderingProfile } from "../quality";
 
 export function createTextureLoader(assets: RoomAssetLoader) {
@@ -28,13 +29,8 @@ export function createTextureLoader(assets: RoomAssetLoader) {
     textures.set(key, result);
     let loading: Promise<void> | undefined;
     const assetId = `materials/${key}.webp`;
-    const options: ImageBitmapOptions = {
-      imageOrientation: "none",
-      premultiplyAlpha: "none",
-      colorSpaceConversion: "none",
-    };
     pending.set(result, () => {
-      loading ??= assets.loadImage(assetId, options).then((bitmap) => {
+      loading ??= assets.loadImage(assetId, materialBitmapOptions).then((bitmap) => {
         result.image = bitmap;
         result.needsUpdate = true;
       });

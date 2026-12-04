@@ -46,7 +46,7 @@ export async function startRoom(
   weatherReady: Promise<WeatherDay>,
   assets: RoomAssetLoader,
   audio: WeatherAudio,
-  avatarReady: Promise<ImageBitmap>,
+  avatarReady: Promise<Blob>,
   printer: PaperPrinter,
   fontsReady: Promise<void>,
 ) {
@@ -77,7 +77,7 @@ export async function startRoom(
   const lightTablesReady = loadAreaLightTables(rendererReady, assets);
   const printedNotices = printInitialNotices(
     printer,
-    paperReady,
+    assets.paperStock,
     avatarReady,
     boardLoader.takeReady,
   );

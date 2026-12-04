@@ -9,10 +9,10 @@ export interface PrintedPaper {
 export interface PrintRequest {
   id: number;
   notices: readonly BoardNotice[];
-  stock: ImageBitmap;
-  avatar: ImageBitmap;
-  language: ImageBitmap;
-  team: ImageBitmap;
+  stock: Blob;
+  avatar: Blob | null;
+  language: Blob | null;
+  team: Blob | null;
 }
 
 export type PrintResponse =

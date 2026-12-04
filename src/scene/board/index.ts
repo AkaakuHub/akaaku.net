@@ -19,12 +19,7 @@ export function createBoard(
   paperMaps: PbrMaps,
   props: PropMaterials,
   printer: PaperPrinter,
-  {
-    notices: initial,
-    papers: printed,
-    avatar,
-    stock,
-  }: Awaited<ReturnType<typeof printInitialNotices>>,
+  { notices: initial, papers: printed, stock }: Awaited<ReturnType<typeof printInitialNotices>>,
 ): {
   group: Group;
   notices: Map<Object3D, Notice>;
@@ -79,7 +74,6 @@ export function createBoard(
       const prints = await printer.print(
         next.filter((notice) => notice.kind === "article"),
         stock,
-        avatar,
       );
       const textures: Texture[] = [];
       let articleIndex = 0;
