@@ -1,11 +1,13 @@
 import { nextTokyoDay, parseWeatherDay } from "./schema";
 import type { WeatherDay } from "./schema";
+import { fetchStartupResource } from "../assets/startup-fetch";
 
 export async function loadTokyoWeather(): Promise<WeatherDay> {
-  const response = await fetch("/api/weather", {
+  const response = await fetchStartupResource("/api/weather", {
     signal: AbortSignal.timeout(10_000),
   });
-  if (!response.ok) throw new Error("本日の東京の天気予報を取得できませんでした。");
+  if (!response.ok)
+    throw new Error(`本日の東京の天気予報を取得できませんでした: HTTP ${response.status}`);
   const value: unknown = await response.json();
   const weather = parseWeatherDay(value);
   if (weather.expiresAt <= Date.now()) throw new Error("本日の天気予報が必要です。");

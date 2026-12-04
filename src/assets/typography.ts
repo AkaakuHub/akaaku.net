@@ -1,4 +1,6 @@
-import { boardHeadingText, boardText } from "../content/board-text";
+import { boardText } from "../content/board-text";
+import headingFontUrl from "./fonts/yomogi/heading.woff2?url";
+import { fetchStartupResource } from "./startup-fetch";
 
 export const siteFont = '"Zen Maru Gothic Board", "Zen Maru Gothic", sans-serif';
 const boardCharacters = new Set(boardText);
@@ -17,6 +19,11 @@ export async function prepareBoardFont(content: string): Promise<void> {
 }
 
 export async function prepareBoardHeadingFont(): Promise<void> {
-  const faces = await document.fonts.load('400 176px "Yomogi"', boardHeadingText);
-  if (faces.length === 0) throw new Error("見出しのフォントが読み込まれていません。");
+  const response = await fetchStartupResource(headingFontUrl, {
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok)
+    throw new Error(`見出しのフォントを取得できませんでした: HTTP ${response.status}`);
+  const face = new FontFace("Yomogi", await response.arrayBuffer(), { weight: "400" });
+  document.fonts.add(await face.load());
 }

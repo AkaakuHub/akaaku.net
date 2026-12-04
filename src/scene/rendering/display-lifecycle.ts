@@ -20,7 +20,9 @@ export function observeDisplayVisibility(update: (active: boolean) => void): voi
   }
   document.addEventListener("visibilitychange", sync);
   window.addEventListener("pagehide", suspend);
-  window.addEventListener("pageshow", sync);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) sync();
+  });
   window.matchMedia("(dynamic-range: high)").addEventListener("change", sync);
-  sync();
+  if (document.hidden) suspend();
 }

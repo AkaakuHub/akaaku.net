@@ -24,8 +24,4 @@ const license = await fetch(
 if (!font.ok || !license.ok) throw new Error("見出しのフォントを保存できません。");
 await mkdir("src/assets/fonts/yomogi", { recursive: true });
 await writeFile("src/assets/fonts/yomogi/heading.woff2", new Uint8Array(await font.arrayBuffer()));
-await writeFile(
-  "src/assets/fonts/yomogi.css",
-  css.replace(match[1], "/src/assets/fonts/yomogi/heading.woff2"),
-);
 await writeFile("public/fonts/yomogi-OFL.txt", await license.text());

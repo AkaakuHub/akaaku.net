@@ -1,8 +1,12 @@
 import { showTextVersion } from "./display";
 
 if (document.documentElement.dataset.view === "room") {
-  void import("../bootstrap").catch((error: unknown) => {
-    console.error(error);
-    showTextVersion();
-  });
+  const room = import("../main");
+  void room.catch(() => {});
+  void import("../bootstrap")
+    .then(({ startRoomPage }) => startRoomPage(room))
+    .catch((error: unknown) => {
+      console.error(error);
+      showTextVersion();
+    });
 }

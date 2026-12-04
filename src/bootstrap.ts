@@ -10,48 +10,50 @@ import { createPaperPrinter, type PaperPrinter } from "./scene/board/printing";
 import { renderingDiagnostics, renderingSession } from "./scene/rendering/session";
 import { RenderingUnavailableError } from "./scene/rendering/recovery";
 
-const root = document.querySelector<HTMLElement>("#app");
-if (!root) throw new Error("表示先が見つかりません。");
-const loading = createLoading(root);
-const audio = createWeatherAudio();
-window.addEventListener("error", (event) => {
-  const error = event.error ? event.error : event.message;
-  renderingDiagnostics.record(error, "Window error");
-  renderingSession.recover(error);
-});
-window.addEventListener("unhandledrejection", (event) => {
-  renderingDiagnostics.record(event.reason, "Unhandled rejection");
-  if (renderingSession.recover(event.reason)) event.preventDefault();
-});
+export async function startRoomPage(roomReady: Promise<typeof import("./main")>): Promise<void> {
+  const root = document.querySelector<HTMLElement>("#app");
+  if (!root) throw new Error("表示先が見つかりません。");
+  const loading = createLoading(root);
+  const audio = createWeatherAudio();
+  window.addEventListener("error", (event) => {
+    const error = event.error ? event.error : event.message;
+    renderingDiagnostics.record(error, "Window error");
+    renderingSession.recover(error);
+  });
+  window.addEventListener("unhandledrejection", (event) => {
+    renderingDiagnostics.record(event.reason, "Unhandled rejection");
+    if (renderingSession.recover(event.reason)) event.preventDefault();
+  });
 
-let assets: RoomAssetLoader | undefined;
-let printer: PaperPrinter | undefined;
-try {
-  printer = createPaperPrinter();
-  const weatherReady = loadTokyoWeather();
-  const avatarReady = loadProfileAvatar();
-  assets = createRoomAssetLoader((summary) => loading.progress(summary.progressPercent, 100));
-  void import("./assets/fonts/board-text.css")
-    .then(() => prepareBoardFont(""))
-    .catch((error: unknown) => renderingDiagnostics.record(error, "Interface font"));
-  const fontsReady = import("./assets/fonts/yomogi.css").then(() => prepareBoardHeadingFont());
-  const room = await import("./main");
-  await room.startRoom(
-    root,
-    loading,
-    weatherReady,
-    assets,
-    audio,
-    avatarReady,
-    printer,
-    fontsReady,
-  );
-} catch (error) {
-  printer?.dispose(error);
-  assets?.abort(error);
-  if (error instanceof RenderingUnavailableError) {
-    renderingDiagnostics.record(error, "Renderer initialization failed");
-    showTextVersion();
+  let assets: RoomAssetLoader | undefined;
+  let printer: PaperPrinter | undefined;
+  try {
+    printer = createPaperPrinter();
+    const weatherReady = loadTokyoWeather();
+    const avatarReady = loadProfileAvatar();
+    assets = createRoomAssetLoader((summary) => loading.progress(summary.progressPercent, 100));
+    void import("./assets/fonts/board-text.css")
+      .then(() => prepareBoardFont(""))
+      .catch((error: unknown) => renderingDiagnostics.record(error, "Interface font"));
+    const fontsReady = prepareBoardHeadingFont();
+    const room = await roomReady;
+    await room.startRoom(
+      root,
+      loading,
+      weatherReady,
+      assets,
+      audio,
+      avatarReady,
+      printer,
+      fontsReady,
+    );
+  } catch (error) {
+    printer?.dispose(error);
+    assets?.abort(error);
+    if (error instanceof RenderingUnavailableError) {
+      renderingDiagnostics.record(error, "Renderer initialization failed");
+      showTextVersion();
+    }
+    if (!renderingSession.recover(error)) loading.fail(error);
   }
-  if (!renderingSession.recover(error)) loading.fail(error);
 }
