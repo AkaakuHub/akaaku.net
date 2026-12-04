@@ -5,6 +5,7 @@ import { ExtendedSRGBColorSpace } from "three/addons/math/ColorSpaces.js";
 import { renderingProfile } from "../quality";
 import { HdrPreference } from "./hdr-preference";
 import { RoomNodeLibrary } from "./node-library";
+import { RoomWebGLBackend } from "./room-webgl-backend";
 import { completeWebGLFrame } from "./webgl-frame";
 import { renderingDiagnostics, renderingSession } from "./session";
 import { RenderingContextLostError } from "./recovery";
@@ -38,14 +39,14 @@ export class RoomRenderer extends Renderer {
       outputType: active ? HalfFloatType : undefined,
     });
     const useWebGPU = !renderingSession.forceWebGL && Boolean(navigator.gpu);
-    super(useWebGPU ? backend : new WebGLBackend({ canvas }), {
+    super(useWebGPU ? backend : new RoomWebGLBackend({ canvas }), {
       alpha: false,
       antialias: false,
       outputBufferType: HalfFloatType,
       getFallback: useWebGPU
         ? (error: unknown) => {
             renderingDiagnostics.record(error, "WebGPU initialization failed");
-            return new WebGLBackend({ canvas });
+            return new RoomWebGLBackend({ canvas });
           }
         : null,
     });
