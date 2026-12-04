@@ -32,14 +32,14 @@ function fixture() {
 }
 
 describe("操作前のシェーダー準備", () => {
-  it("画面外も表示前に準備し、完了後は元の視野判定と描画先へ戻す", async () => {
+  it("初期視点の視野判定を保って準備し、完了後は元の描画先へ戻す", async () => {
     const { scene, mesh, previous, renderer, camera, target } = fixture();
     const progress = vi.fn<(value: number) => void>();
     renderer.compileAsync.mockImplementation(async (compiled, view, targetScene, report) => {
       expect(compiled).toBe(scene);
       expect(view).toBe(camera);
       expect(targetScene).toBeNull();
-      expect(mesh.frustumCulled).toBe(false);
+      expect(mesh.frustumCulled).toBe(true);
       report?.(
         Object.assign(new Event("progress"), { lengthComputable: true, loaded: 1, total: 2 }),
       );

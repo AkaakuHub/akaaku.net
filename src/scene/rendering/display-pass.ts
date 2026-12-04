@@ -7,7 +7,6 @@ import { positionGeometry, sRGBTransferOETF, texture, uniform, vec4 } from "thre
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { DisplayState } from "./display-state";
 import { displayTone } from "./display-tone";
-import { prepareRenderTargets } from "./prepare-pass";
 
 const hdrHeadroom = 4;
 
@@ -103,14 +102,6 @@ export class DisplayPass {
     this.staticTarget.setSize(width, height);
     this.motionTarget.setSize(motionWidth, motionHeight);
     this.filteredMotionTarget.setSize(motionWidth, motionHeight);
-  }
-
-  async prepareTargets(): Promise<void> {
-    await prepareRenderTargets(this.renderer, [
-      this.staticTarget,
-      this.motionTarget,
-      this.filteredMotionTarget,
-    ]);
   }
 
   setSize(width: number, height: number, moving = false): void {

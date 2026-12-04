@@ -63,6 +63,7 @@ export async function startRoom(
   let deviceLost = false;
   let prepared = false;
   const recoverRendering = (error: unknown): void => {
+    if (deviceLost) return;
     renderingDiagnostics.record(error, "Render recovery");
     deviceLost = true;
     if (!renderingSession.recover(error) && !renderingSession.retryWebGL()) loading.recover(error);
@@ -106,20 +107,6 @@ export async function startRoom(
     computer.monitor,
     sky,
   );
-  const weather = observeTokyoWeather(
-    initialWeather,
-    (current) => {
-      const sample = weatherAt(current, Date.now());
-      audio.updateWeather(sample);
-      lighting.update(new Date(), sample);
-      if (scene.background instanceof Color) rendering.weather.update(sample, scene.background);
-      invalidate();
-    },
-    (error) => {
-      loading.fail(error);
-      invalidate();
-    },
-  );
   const contributions = createContributionDisplay(board.contributions);
   const noticeList = [...board.notices.values()];
   const inspections = boardInspections(board.notices);
@@ -140,7 +127,6 @@ export async function startRoom(
     () => ui.inspectionViewport(),
     new NoticeTour(localStorage, inspections.length - 1),
   );
-  await Promise.all([contributions.load(), boardLoader.refresh(false)]);
   const rendering = await createRendering(
     renderer,
     scene,
@@ -150,7 +136,10 @@ export async function startRoom(
     contributions.object,
     sky,
     (value) => loading.rendering(1 + value, 4),
-  );
+  ).catch((error: unknown) => {
+    recoverRendering(error);
+    throw error;
+  });
   loading.rendering(2, 4);
   const animateSky = createSkyAnimation(sky, rendering, lighting, requestFrame);
   introduction = createIntroduction(root, view);
@@ -183,9 +172,20 @@ export async function startRoom(
   );
   const roomSwitch = bindRoomSwitch(lightSwitch, rocker, lighting.setRoomLights, invalidate);
   let controls: ReturnType<typeof bindRoomControls>;
-  const frames = new FrameScheduler(render, () => renderer.completedFrame(), recoverRendering);
+  const frames = new FrameScheduler(render, completeFrame, recoverRendering);
   let ready = false;
   let displayActive = true;
+  const weather = observeTokyoWeather(
+    initialWeather,
+    (current) => {
+      const sample = weatherAt(current, Date.now());
+      audio.updateWeather(sample);
+      lighting.update(new Date(), sample);
+      if (scene.background instanceof Color) rendering.weather.update(sample, scene.background);
+      invalidate();
+    },
+    loading.fail,
+  );
 
   const observeSize = observeViewport(ui.canvas, camera, renderer, rendering, () => {
     if (computer.orientDisplay(camera.aspect < 1)) {
@@ -232,20 +232,21 @@ export async function startRoom(
       seconds,
     });
     frameMetrics?.end(moving);
-    if (!ready) {
-      ready = true;
-      void renderer
-        .completedFrame()
-        .then(finishFirstFrame)
-        .then(() => {
-          loading.complete();
-          audio.start();
-          controlIntroduction.start();
-          introduction?.start();
-        })
-        .catch(recoverRendering);
-    }
     return moving || precipitation || animation;
+  }
+  async function completeFrame(): Promise<void> {
+    const completed = renderer.completedFrame();
+    if (ready || document.hidden || !displayActive || deviceLost) return completed;
+    ready = true;
+    await completed;
+    await finishFirstFrame();
+    if (deviceLost) return;
+    loading.complete();
+    audio.start();
+    controlIntroduction.start();
+    introduction?.start();
+    void boardLoader.refresh(false).catch(loading.fail);
+    void contributions.load().then(invalidate).catch(loading.fail);
   }
   function invalidate() {
     rendering.invalidate();
@@ -270,7 +271,6 @@ export async function startRoom(
     passages,
     privacy,
   );
-  await rendering.prepareTargets();
   loading.rendering(4, 4);
   prepared = true;
   observeSize();

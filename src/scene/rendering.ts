@@ -12,7 +12,6 @@ import type { createSky } from "./daylight/sky";
 import { StaticSceneBundles } from "./rendering/static-bundles";
 import { prepareScene } from "./rendering/prepare-scene";
 import { MotionResolution } from "./rendering/motion-resolution";
-import { prepareRenderTargets } from "./rendering/prepare-pass";
 
 export async function createRendering(
   renderer: RoomRenderer,
@@ -56,16 +55,12 @@ export async function createRendering(
   const weather = new WeatherPass(camera);
   const skyPass = new SkyPass(sky.object, camera);
   const display = new DisplayPass(renderer, frame.texture);
-  await skyPass.prepare(renderer, frame);
-  await surfaces.prepare(renderer, frame);
-  await weather.prepare(renderer, frame);
+  if (skyPass.visible) {
+    await skyPass.prepare(renderer, frame);
+    await surfaces.prepare(renderer, frame);
+  }
   await display.prepare();
   return {
-    async prepareTargets(): Promise<void> {
-      await prepareRenderTargets(renderer, [frame, motionFrame]);
-      await surfaces.prepareTarget(renderer);
-      await display.prepareTargets();
-    },
     weather,
     get skyVisible() {
       return skyPass.visible;

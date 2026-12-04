@@ -3,8 +3,7 @@ import type { Object3D, PerspectiveCamera, Scene } from "three";
 import { MeshBasicNodeMaterial, QuadMesh } from "three/webgpu";
 import type { Renderer } from "three/webgpu";
 import { positionGeometry, texture, vec4 } from "three/tsl";
-import { preparePass, prepareRenderTargets } from "./prepare-pass";
-import type { RoomRenderer } from "./room-renderer";
+import { preparePass } from "./prepare-pass";
 
 export class ScenePass {
   private readonly depth = new DepthTexture(1, 1);
@@ -38,11 +37,6 @@ export class ScenePass {
 
   invalidate(): void {
     this.dirty = true;
-  }
-  async prepareTarget(
-    renderer: Pick<RoomRenderer, "initRenderTarget" | "completedFrame">,
-  ): Promise<void> {
-    await prepareRenderTargets(renderer, [this.target]);
   }
   async prepare(
     renderer: Pick<Renderer, "getRenderTarget" | "setRenderTarget" | "compileAsync">,
