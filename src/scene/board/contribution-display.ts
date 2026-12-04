@@ -94,6 +94,9 @@ export function createContributionDisplay(mount: Mesh<PlaneGeometry, MeshStandar
   return {
     object,
     load,
+    get revealed(): boolean {
+      return surface !== undefined && time.value >= duration;
+    },
     update(camera: PerspectiveCamera, now: number): boolean {
       if (!surface || time.value >= duration) return false;
       camera.updateMatrixWorld();

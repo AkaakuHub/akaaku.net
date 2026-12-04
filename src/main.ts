@@ -235,7 +235,7 @@ export async function startRoom(
     const precipitation = rendering.render({
       moving,
       computerActive: computerInterface.isPowered(),
-      contributionsActive: animation,
+      contributionsActive: !contributions.revealed,
     });
     frameMetrics?.end(moving);
     return moving || precipitation || animation;
@@ -261,7 +261,7 @@ export async function startRoom(
       renderingSession.recover(error);
     });
     void boardLoader.refresh(false).catch(loading.fail);
-    void contributions.load().then(invalidate).catch(loading.fail);
+    void contributions.load().then(requestFrame).catch(loading.fail);
   }
   function invalidate() {
     rendering.invalidate();

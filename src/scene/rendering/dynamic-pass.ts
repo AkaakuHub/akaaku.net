@@ -7,11 +7,11 @@ type SurfaceRenderer = Pick<Renderer, "autoClear" | "setRenderTarget" | "render"
 export class DynamicSurfacePass {
   private readonly frustum = new Frustum();
   private readonly projection = new Matrix4();
-  private readonly activeSurfaces: Object3D[] = [];
+  private readonly activeSurfaces: Object3D[];
   private readonly cachedSurfaces: Object3D[];
   private readonly allSurfaces: readonly Object3D[];
   private computerActive = false;
-  private contributionsActive = false;
+  private contributionsActive = true;
 
   constructor(
     private readonly monitor: Mesh,
@@ -22,7 +22,8 @@ export class DynamicSurfacePass {
     private readonly staticSurfaces: Object3D | undefined,
   ) {
     this.allSurfaces = [monitor, ...fanSurfaces, contributions];
-    this.cachedSurfaces = [...this.allSurfaces];
+    this.activeSurfaces = [contributions];
+    this.cachedSurfaces = [monitor, ...fanSurfaces];
     for (const surface of [monitor, ...fanSurfaces]) surface.layers.enable(1);
     scene.traverse((object) => {
       if ("isLight" in object) object.layers.enable(1);

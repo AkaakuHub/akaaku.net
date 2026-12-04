@@ -11,7 +11,7 @@ import type { Renderer } from "three/webgpu";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { DynamicSurfacePass } from "./dynamic-pass";
 
-function fixture() {
+function fixture(activateMonitor = true) {
   const scene = new Scene();
   const camera = new PerspectiveCamera(62, 1, 0.05, 40);
   camera.position.z = 3;
@@ -20,7 +20,7 @@ function fixture() {
   const staticSurfaces = new Group();
   scene.add(monitor, contributions, staticSurfaces);
   const pass = new DynamicSurfacePass(monitor, [], contributions, scene, camera, staticSurfaces);
-  pass.setActive(true, true);
+  if (activateMonitor) pass.setActive(true, true);
   const renderer = {
     autoClear: true,
     setRenderTarget: vi.fn<Renderer["setRenderTarget"]>(),
@@ -109,11 +109,11 @@ describe("動く物体の描画", () => {
     expect(renderer.render).not.toHaveBeenCalled();
   });
 
-  it("後から読み込まれた草も画面内にあれば描画する", () => {
-    const { scene, monitor, contributions, pass, renderer, target } = fixture();
-    monitor.position.x = 100;
+  it("後から読み込まれた草は静止画面を無効化せずに重ねる", () => {
+    const { contributions, pass, renderer, target } = fixture(false);
+    expect(pass.visible).toBe(false);
     contributions.add(new Mesh(new BoxGeometry(1, 1, 0.01), new MeshBasicMaterial()));
-    scene.updateMatrixWorld(true);
+    expect(pass.setActive(false, true)).toBe(false);
     pass.render(renderer, target);
     expect(renderer.render).toHaveBeenCalledOnce();
   });
