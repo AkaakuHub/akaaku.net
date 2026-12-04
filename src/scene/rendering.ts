@@ -12,6 +12,7 @@ import { SkyPass } from "./rendering/sky-pass";
 import type { createSky } from "./daylight/sky";
 import { StaticSceneBundles } from "./rendering/static-bundles";
 import { prepareScene } from "./rendering/prepare-scene";
+import { SettledFrame } from "./rendering/settled-frame";
 
 export async function createRendering(
   renderer: RoomRenderer,
@@ -24,17 +25,13 @@ export async function createRendering(
   progress: (value: number) => void,
 ) {
   renderer.toneMapping = NoToneMapping;
-  const depth = new DepthTexture(1, 1);
-  const frame = new RenderTarget(1, 1, {
-    type: HalfFloatType,
-    depthTexture: depth,
-  });
+  const frame = new SettledFrame();
   const motionFrame = new RenderTarget(1, 1, {
     type: HalfFloatType,
     depthTexture: new DepthTexture(1, 1),
   });
   scene.add(sky.horizon);
-  await prepareScene(renderer, scene, camera, frame, progress);
+  await prepareScene(renderer, scene, camera, frame.target, progress);
   const bundles =
     renderer.backend instanceof WebGPUBackend ? new StaticSceneBundles(scene) : undefined;
   const transforms = new SceneTransforms(scene);
@@ -51,13 +48,14 @@ export async function createRendering(
     camera,
     [monitor, ...fanSurfaces, contributions],
     (renderer, target) => dynamic.renderStatic(renderer, target),
+    frame,
   );
   const weather = new WeatherPass(camera);
   const skyPass = new SkyPass(sky.object, camera);
-  const display = new DisplayPass(renderer, frame.texture);
+  const display = new DisplayPass(renderer, frame.target.texture);
   if (skyPass.visible) {
-    await skyPass.prepare(renderer, frame);
-    await surfaces.prepare(renderer, frame);
+    await skyPass.prepare(renderer, frame.target);
+    await surfaces.prepare(renderer, frame.target);
   }
   await display.prepare();
   return {
@@ -89,7 +87,6 @@ export async function createRendering(
         renderer.profile.pixelBudget,
         renderer.profile.maxDimension,
       );
-      frame.setSize(size.width, size.height);
       const motion = fitPixelBudget(
         size.width,
         size.height,
@@ -114,12 +111,11 @@ export async function createRendering(
       const precipitation = weather.active;
       const skyVisible = skyPass.visible;
       const compose = skyVisible || (!moving && dynamic.visible) || precipitation;
-      const target = moving ? motionFrame : frame;
-      const input = surfaces.render(renderer, target, moving, compose);
+      const input = surfaces.render(renderer, motionFrame, moving, compose);
       if (compose) {
-        if (skyVisible) skyPass.render(renderer, target);
-        if (!moving) dynamic.render(renderer, target);
-        if (precipitation) weather.render(renderer, target);
+        if (skyVisible) skyPass.render(renderer, input);
+        if (!moving) dynamic.render(renderer, input);
+        if (precipitation) weather.render(renderer, input);
       }
       const autoClear = renderer.autoClear;
       renderer.autoClear = true;

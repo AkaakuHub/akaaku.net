@@ -218,13 +218,16 @@ export function createView(
       if (locked) return false;
       if (elapsed < duration) {
         elapsed = motion.matches ? duration : Math.min(duration, elapsed + Math.max(delta, 0));
-        const t = duration === 0 ? 1 : MathUtils.smootherstep(elapsed / duration, 0, 1);
-        position.lerpVectors(start.position, target.position, t);
-        quaternion.slerpQuaternions(start.quaternion, target.quaternion, t);
-        const fov = MathUtils.lerp(start.fov, target.fov, t);
-        if (camera.fov !== fov) {
-          camera.fov = fov;
-          camera.updateProjectionMatrix();
+        if (elapsed === duration) apply(target);
+        else {
+          const t = MathUtils.smootherstep(elapsed / duration, 0, 1);
+          position.lerpVectors(start.position, target.position, t);
+          quaternion.slerpQuaternions(start.quaternion, target.quaternion, t);
+          const fov = MathUtils.lerp(start.fov, target.fov, t);
+          if (camera.fov !== fov) {
+            camera.fov = fov;
+            camera.updateProjectionMatrix();
+          }
         }
       }
       camera.position.copy(position);

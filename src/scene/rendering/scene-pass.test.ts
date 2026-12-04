@@ -2,6 +2,7 @@ import { Group, PerspectiveCamera, RenderTarget, Scene } from "three";
 import type { Renderer } from "three/webgpu";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { ScenePass } from "./scene-pass";
+import { SettledFrame } from "./settled-frame";
 
 function fixture() {
   const scene = new Scene();
@@ -9,7 +10,8 @@ function fixture() {
   const animated = new Group();
   scene.add(animated);
   const renderStatic = vi.fn<ConstructorParameters<typeof ScenePass>[3]>();
-  const pass = new ScenePass(scene, camera, [animated], renderStatic);
+  const composite = new SettledFrame();
+  const pass = new ScenePass(scene, camera, [animated], renderStatic, composite);
   pass.setSize(320, 240);
   const renderer = {
     autoClear: false,
@@ -24,6 +26,7 @@ function fixture() {
     renderer,
     renderStatic,
     output: new RenderTarget(320, 240),
+    composite: composite.target,
   };
 }
 
@@ -66,10 +69,10 @@ describe("静止した部屋の描画", () => {
   });
 
   it("動的な合成が必要なときだけ色と深度を作業用バッファーへ複写する", () => {
-    const { pass, renderer, output } = fixture();
-    expect(pass.render(renderer, output, false, true)).toBe(output);
+    const { pass, renderer, output, composite } = fixture();
+    expect(pass.render(renderer, output, false, true)).toBe(composite);
     expect(renderer.render).toHaveBeenCalledTimes(2);
-    expect(pass.render(renderer, output, false, true)).toBe(output);
+    expect(pass.render(renderer, output, false, true)).toBe(composite);
     expect(renderer.render).toHaveBeenCalledTimes(3);
   });
 
@@ -95,6 +98,29 @@ describe("静止した部屋の描画", () => {
     pass.invalidate();
     pass.render(renderer, output, false, false);
     expect(renderer.render).toHaveBeenCalledTimes(3);
+  });
+
+  it("移動後も同じ視点の色と深度を再利用する", () => {
+    const { pass, camera, renderer, output, renderStatic } = fixture();
+    const first = pass.render(renderer, output, false, false);
+    camera.position.x = 0.1;
+    const second = pass.render(renderer, output, false, false);
+    expect(second).not.toBe(first);
+    camera.position.x = 0.05;
+    expect(pass.render(renderer, output, true, false)).toBe(output);
+    camera.position.x = 0;
+    expect(pass.render(renderer, output, false, false)).toBe(first);
+    expect(renderStatic).toHaveBeenCalledTimes(2);
+  });
+
+  it("合成で上書きしたフレームを次の静止視点に使わない", () => {
+    const { pass, camera, renderer, output, renderStatic } = fixture();
+    pass.render(renderer, output, false, false);
+    camera.position.x = 0.1;
+    pass.render(renderer, output, false, true);
+    camera.position.x = 0;
+    pass.render(renderer, output, false, false);
+    expect(renderStatic).toHaveBeenCalledTimes(3);
   });
 
   it("描画に失敗しても動的物体の可視性とクリア設定を復元する", () => {
