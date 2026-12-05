@@ -43,7 +43,10 @@ export function createComputerInterface(
           (view.state.mode === "room" && view.state.direction === 1));
       if (visible && now - lastFanTime >= fanFrameMs) {
         const angle = (((now - fanStartedAt) / 1000) * Math.PI * 5) % (Math.PI * 2);
-        for (const fan of computer.fans) fan.rotation.z = angle;
+        for (const fan of computer.fans) {
+          fan.rotation.z = angle;
+          fan.updateWorldMatrix(true, true);
+        }
         lastFanTime = now;
       }
       if (visible && fanTimer === undefined)

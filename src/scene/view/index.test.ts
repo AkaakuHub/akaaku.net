@@ -25,6 +25,7 @@ function setup() {
     () => {},
     () => ({ width: 800, height: 800, insetX: 12, insetY: 12 }),
     new NoticeTour({ getItem: () => "true", setItem: () => {} }, 0),
+    false,
   );
   return { camera, view };
 }

@@ -133,6 +133,7 @@ export async function startRoom(
     requestFrame,
     () => ui.inspectionViewport(),
     new NoticeTour(localStorage, inspections.length - 1),
+    renderer.profile.compact,
   );
   const rendering = await createRendering(
     renderer,
@@ -163,11 +164,9 @@ export async function startRoom(
     lighting.setMonitorPower,
   );
   const requestPassageFrame = (geometryChanged: boolean): void => {
-    if (geometryChanged) {
-      lighting.invalidateShadows();
-      rendering.invalidateGeometry();
-      requestFrame();
-    } else requestFrame();
+    if (!geometryChanged) return requestFrame();
+    lighting.invalidateShadows();
+    invalidate();
   };
   const passages = createRoomPassages(
     root,
@@ -201,7 +200,6 @@ export async function startRoom(
       lighting.invalidateShadows();
     }
     view.resize();
-    rendering.invalidateGeometry();
     invalidate();
   });
 

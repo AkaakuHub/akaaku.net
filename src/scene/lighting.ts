@@ -77,6 +77,7 @@ export function illuminate(
       .copy(state.direction)
       .multiplyScalar(16)
       .add(celestialLight.target.position);
+    celestialLight.updateWorldMatrix(true, false);
     celestialLight.color.copy(state.color);
     fitShadowCamera(celestialLight, shadowBounds);
     celestialLight.shadow.needsUpdate = true;

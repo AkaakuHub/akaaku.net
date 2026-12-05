@@ -22,6 +22,7 @@ export function createView(
   invalidate: () => void,
   getViewport: () => InspectionViewport,
   tour: NoticeTour,
+  compact: boolean,
 ) {
   if (inspections.length === 0) throw new Error("掲示用紙が配置されていません。");
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -37,6 +38,7 @@ export function createView(
   let elapsed = 1;
   let duration = 1;
   let turning = false;
+  let posePending = false;
 
   function canOperate(): boolean {
     return !locked && !tour.restricted;
@@ -76,6 +78,12 @@ export function createView(
     move(seconds);
   }
   function move(seconds: number): void {
+    posePending = compact && seconds > 0;
+    if (posePending) {
+      elapsed = duration = 0;
+      invalidate();
+      return;
+    }
     start = {
       position: position.clone(),
       quaternion: quaternion.clone(),
@@ -137,7 +145,7 @@ export function createView(
       return state;
     },
     get moving(): boolean {
-      return elapsed < duration && !motion.matches;
+      return posePending || (elapsed < duration && !motion.matches);
     },
     get rotating(): boolean {
       return !locked && turning && elapsed < duration && !motion.matches;
@@ -148,7 +156,7 @@ export function createView(
     select,
     inspect: (index: number) => inspect(index, false),
     advanceNotice(step: number): void {
-      if (locked || state.mode !== "notice" || elapsed < duration) return;
+      if (locked || state.mode !== "notice" || posePending || elapsed < duration) return;
       const next = state.index + Math.sign(step);
       if (next >= inspections.length) {
         if (canOperate()) select(roomDirection);
@@ -213,9 +221,15 @@ export function createView(
       }
       target = pose();
       apply(target);
+      posePending = false;
     },
     update(delta: number) {
       if (locked) return false;
+      if (posePending) {
+        target = pose();
+        apply(target);
+        posePending = false;
+      }
       if (elapsed < duration) {
         elapsed = motion.matches ? duration : Math.min(duration, elapsed + Math.max(delta, 0));
         if (elapsed === duration) apply(target);

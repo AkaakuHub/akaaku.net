@@ -24,6 +24,7 @@ function setup(visited: boolean) {
     () => {},
     () => ({ width: 800, height: 800, insetX: 12, insetY: 12 }),
     new NoticeTour({ getItem: () => (visited ? "true" : null), setItem: () => {} }, 3),
+    false,
   );
   view.startIntroduction();
   return view;

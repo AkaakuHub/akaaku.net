@@ -25,6 +25,7 @@ export function createRoomPassages(
         destination: door.light,
         setAmount: (amount) => {
           door.pivot.rotation.y = amount * Math.PI * 0.56;
+          door.pivot.updateWorldMatrix(true, true);
         },
         label: "ドア",
         direction: 3,
@@ -45,6 +46,7 @@ export function createRoomPassages(
         destination: windowOpening.exit,
         setAmount: (amount) => {
           slideWindow(windowOpening.sash, amount);
+          windowOpening.sash.updateWorldMatrix(true, true);
         },
         label: "窓",
         direction: 1,

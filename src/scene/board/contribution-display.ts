@@ -74,6 +74,7 @@ export function createContributionDisplay(mount: Mesh<PlaneGeometry, MeshStandar
         logo.receiveShadow = true;
         logo.renderOrder = 2;
         object.add(surface, logo);
+        object.updateWorldMatrix(true, true);
         return;
       } catch (error) {
         console.error(error);

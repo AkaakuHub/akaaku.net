@@ -13,6 +13,7 @@ export function bindRoomSwitch(
       on = !on;
       setLights(on);
       rocker.rotation.z = on ? -0.16 : 0.16;
+      rocker.updateWorldMatrix(true, true);
       invalidate();
       return on;
     },

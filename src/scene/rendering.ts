@@ -7,7 +7,6 @@ import { ScenePass } from "./rendering/scene-pass";
 import { DynamicSurfacePass } from "./rendering/dynamic-pass";
 import { DisplayPass } from "./rendering/display-pass";
 import { fitPixelBudget } from "./rendering/resolution";
-import { SceneTransforms } from "./rendering/scene-transforms";
 import { SkyPass } from "./rendering/sky-pass";
 import type { createSky } from "./daylight/sky";
 import { StaticSceneBundles } from "./rendering/static-bundles";
@@ -34,7 +33,8 @@ export async function createRendering(
   await prepareScene(renderer, scene, camera, frame.target, progress);
   const bundles =
     renderer.backend instanceof WebGPUBackend ? new StaticSceneBundles(scene) : undefined;
-  const transforms = new SceneTransforms(scene);
+  scene.updateMatrixWorld(true);
+  scene.matrixWorldAutoUpdate = false;
   const dynamic = new DynamicSurfacePass(
     monitor,
     fanSurfaces,
@@ -74,16 +74,11 @@ export async function createRendering(
       bundles?.updateLights();
       surfaces.invalidate();
     },
-    invalidateGeometry() {
-      transforms.invalidate();
-      surfaces.invalidate();
-    },
     resume() {
       bundles?.invalidate();
       renderer.refreshDisplay();
       display.invalidate();
       surfaces.invalidate();
-      transforms.invalidate();
     },
     setSize(width: number, height: number) {
       const size = fitPixelBudget(
@@ -111,7 +106,6 @@ export async function createRendering(
       computerActive: boolean;
       contributionsActive: boolean;
     }) {
-      transforms.update();
       const finishContributions =
         !moving && dynamic.finishingContributions(computerActive, contributionsActive);
       if (dynamic.setActive(computerActive, contributionsActive)) {

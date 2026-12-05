@@ -4,7 +4,7 @@ import { createView } from "./index";
 import { NoticeTour } from "./notice-tour";
 import { roomPose } from "./targets";
 
-function createFixture(reducedMotion = false) {
+function createFixture(reducedMotion = false, compact = false) {
   vi.stubGlobal("window", { matchMedia: () => ({ matches: reducedMotion }) });
   const camera = new PerspectiveCamera(62, 1, 0.05, 40);
   const target = {
@@ -15,9 +15,11 @@ function createFixture(reducedMotion = false) {
     offsetY: 0,
     topAligned: false,
   };
+  const next = new Object3D();
+  next.position.x = 1;
   const view = createView(
     camera,
-    [target],
+    [target, { ...target, object: next }],
     { ...target, screen: target },
     target,
     () => {},
@@ -28,7 +30,8 @@ function createFixture(reducedMotion = false) {
       insetX: 12,
       insetY: 12,
     }),
-    new NoticeTour({ getItem: () => "true", setItem: () => {} }, 0),
+    new NoticeTour({ getItem: () => "true", setItem: () => {} }, 1),
+    compact,
   );
   return { camera, view };
 }
@@ -40,6 +43,36 @@ function settle(view: ReturnType<typeof createView>): void {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("視点を切り替えるアニメーション", () => {
+  it("スマホでは次の描画から目的の向きを表示し、中間のフレームを描かない", () => {
+    const { camera, view } = createFixture(false, true);
+    view.select(1);
+    expect(view.moving).toBe(true);
+    expect(view.update(1 / 60)).toBe(false);
+    const destination = roomPose(1, 1, camera.aspect);
+    expect(camera.quaternion.angleTo(destination.quaternion)).toBeLessThan(0.000001);
+    expect(view.moving).toBe(false);
+  });
+
+  it("スマホで次の掲示を選ぶと最初の描画で用紙を正面に表示する", () => {
+    const { camera, view } = createFixture(false, true);
+    view.advanceNotice(1);
+    expect(view.state).toEqual({ mode: "notice", index: 1 });
+    expect(camera.position.x).toBe(0);
+    expect(view.update(1 / 60)).toBe(false);
+    expect(camera.position.x).toBe(1);
+  });
+
+  it("スマホで連続するズーム入力は次の描画にまとめる", () => {
+    const { camera, view } = createFixture(false, true);
+    const position = camera.position.clone();
+    view.zoom(1.2, false);
+    view.zoom(1.2, false);
+    expect(camera.position.equals(position)).toBe(true);
+    expect(view.update(1 / 60)).toBe(false);
+    expect(view.zoomFactor).toBeCloseTo(1.44);
+    expect(camera.position.equals(position)).toBe(false);
+  });
+
   it("フォーカス解除では通常画質を保ち部屋の回転中だけ解像度を下げる", () => {
     const { view } = createFixture();
     view.back();
