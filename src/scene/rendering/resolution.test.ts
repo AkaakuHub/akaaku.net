@@ -15,8 +15,10 @@ describe("移動中の描画画素数", () => {
       profile.motionPixelBudget,
       profile.maxDimension,
     );
-    expect(still.width * still.height).toBeLessThanOrEqual(420_000);
-    expect(motion.width * motion.height).toBeLessThanOrEqual(120_000);
+    expect(still.width).toBeGreaterThanOrEqual(390 * 1.5);
+    expect(still.width * still.height).toBeLessThanOrEqual(850_000);
+    expect(motion.width).toBeGreaterThanOrEqual(390 * 0.95);
+    expect(motion.width * motion.height).toBeLessThanOrEqual(320_000);
     expect(Math.abs(motion.width / motion.height - 390 / 844)).toBeLessThan(0.002);
   });
   it("移動中のPC画面を65万画素以内に収め、縦横比を維持する", () => {

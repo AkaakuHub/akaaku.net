@@ -10,12 +10,12 @@ const desktop = {
 };
 const mobile = {
   compact: true,
-  pixelBudget: 420_000,
-  maxDimension: 1152,
-  motionPixelBudget: 120_000,
-  pixelRatio: 1.25,
+  pixelBudget: 850_000,
+  maxDimension: 1440,
+  motionPixelBudget: 320_000,
+  pixelRatio: 1.6,
   shadowSize: 512,
-  paperTextureSize: 1280,
+  paperTextureSize: 1792,
   anisotropy: 2,
 };
 

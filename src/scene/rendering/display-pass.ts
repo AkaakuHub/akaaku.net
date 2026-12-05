@@ -26,24 +26,29 @@ class DisplayAntialias {
     type: HalfFloatType,
     depthBuffer: false,
   });
-  private readonly motionTarget = new RenderTarget(1, 1, {
-    type: HalfFloatType,
-    depthBuffer: false,
-  });
-  private readonly filteredMotionTarget = new RenderTarget(1, 1, {
-    type: HalfFloatType,
-    depthBuffer: false,
-  });
+  private readonly motion:
+    | { target: RenderTarget; filteredTarget: RenderTarget; output: QuadMesh }
+    | undefined;
   private readonly source = texture(this.staticTarget.texture, uv());
   // 隣接画素を直接取得するため、FXAAの入出力を同じ解像度にそろえる。
   private readonly filtered = new ConvertNode<"vec4">(fxaa(this.source), "vec4");
   private readonly pipeline = fullscreenQuad(vec4(this.filtered.rgb, 1));
-  private readonly motionOutput = fullscreenQuad(texture(this.filteredMotionTarget.texture));
+
+  constructor(compact: boolean) {
+    if (compact) return;
+    const target = new RenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
+    const filteredTarget = new RenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
+    this.motion = {
+      target,
+      filteredTarget,
+      output: fullscreenQuad(texture(filteredTarget.texture)),
+    };
+  }
 
   resize(width: number, height: number, motionWidth: number, motionHeight: number): void {
     this.staticTarget.setSize(width, height);
-    this.motionTarget.setSize(motionWidth, motionHeight);
-    this.filteredMotionTarget.setSize(motionWidth, motionHeight);
+    this.motion?.target.setSize(motionWidth, motionHeight);
+    this.motion?.filteredTarget.setSize(motionWidth, motionHeight);
   }
 
   async prepare(renderer: RoomRenderer, composite: QuadMesh): Promise<void> {
@@ -51,22 +56,32 @@ class DisplayAntialias {
     await renderer.compileAsync(composite, composite.camera);
     renderer.setRenderTarget(null);
     await renderer.compileAsync(this.pipeline, this.pipeline.camera);
-    renderer.setRenderTarget(this.filteredMotionTarget);
+    if (!this.motion) {
+      await renderer.compileAsync(composite, composite.camera);
+      return;
+    }
+    renderer.setRenderTarget(this.motion.filteredTarget);
     await renderer.compileAsync(this.pipeline, this.pipeline.camera);
     renderer.setRenderTarget(null);
-    await renderer.compileAsync(this.motionOutput, this.motionOutput.camera);
+    await renderer.compileAsync(this.motion.output, this.motion.output.camera);
   }
 
   render(renderer: RoomRenderer, composite: QuadMesh, moving: boolean): void {
-    const target = moving ? this.motionTarget : this.staticTarget;
+    const motion = moving ? this.motion : undefined;
+    if (moving && !motion) {
+      renderer.setRenderTarget(null);
+      renderer.render(composite, composite.camera);
+      return;
+    }
+    const target = motion?.target ?? this.staticTarget;
     renderer.setRenderTarget(target);
     renderer.render(composite, composite.camera);
     this.source.value = target.texture;
-    renderer.setRenderTarget(moving ? this.filteredMotionTarget : null);
+    renderer.setRenderTarget(motion?.filteredTarget ?? null);
     renderer.render(this.pipeline, this.pipeline.camera);
-    if (moving) {
+    if (motion) {
       renderer.setRenderTarget(null);
-      renderer.render(this.motionOutput, this.motionOutput.camera);
+      renderer.render(motion.output, motion.output.camera);
     }
   }
 }
@@ -92,7 +107,7 @@ export class DisplayPass {
   private readonly exposure = uniform(1);
   private readonly headroom = uniform(1);
   private readonly composite: QuadMesh;
-  private readonly antialias: DisplayAntialias | undefined;
+  private readonly antialias: DisplayAntialias;
   private readonly source;
   private readonly state = new DisplayState();
 
@@ -105,7 +120,7 @@ export class DisplayPass {
     const mapped = displayTone(this.source.rgb, this.exposure, headroom);
     const encoded = new ConvertNode<"vec3">(sRGBTransferOETF(mapped), "vec3");
     this.composite = fullscreenQuad(vec4(encoded, 1));
-    if (!renderer.profile.compact) this.antialias = new DisplayAntialias();
+    this.antialias = new DisplayAntialias(renderer.profile.compact);
   }
 
   async prepare(): Promise<void> {
@@ -114,11 +129,7 @@ export class DisplayPass {
     const restore = useEncodedOutput(renderer);
     performance.mark("room-display-shaders-start");
     try {
-      if (this.antialias) await this.antialias.prepare(renderer, this.composite);
-      else {
-        renderer.setRenderTarget(null);
-        await renderer.compileAsync(this.composite, this.composite.camera);
-      }
+      await this.antialias.prepare(renderer, this.composite);
       performance.mark("room-display-shaders-ready");
     } finally {
       renderer.setRenderTarget(target);
@@ -131,7 +142,7 @@ export class DisplayPass {
   }
 
   resizeTargets(width: number, height: number, motionWidth: number, motionHeight: number): void {
-    this.antialias?.resize(width, height, motionWidth, motionHeight);
+    this.antialias.resize(width, height, motionWidth, motionHeight);
     this.invalidate();
   }
 
@@ -154,11 +165,7 @@ export class DisplayPass {
       return;
     const restore = useEncodedOutput(renderer);
     try {
-      if (this.antialias) this.antialias.render(renderer, this.composite, moving);
-      else {
-        renderer.setRenderTarget(null);
-        renderer.render(this.composite, this.composite.camera);
-      }
+      this.antialias.render(renderer, this.composite, moving);
     } finally {
       restore();
     }
