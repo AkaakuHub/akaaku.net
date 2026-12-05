@@ -36,7 +36,7 @@ import { printInitialNotices } from "./scene/board/printing/initial";
 import { createRoomPassages } from "./interface/passages";
 import { observeDisplayVisibility } from "./scene/rendering/display-lifecycle";
 import { createSky } from "./scene/daylight/sky";
-import { createSkyAnimation } from "./scene/daylight/sky-animation";
+import { createAtmosphereAnimation } from "./scene/daylight/atmosphere-animation";
 import { FrameScheduler } from "./scene/rendering/frame-scheduler";
 import { renderingDiagnostics, renderingSession } from "./scene/rendering/session";
 
@@ -148,7 +148,7 @@ export async function startRoom(
     throw error;
   });
   loading.rendering(2, 4);
-  const animateSky = createSkyAnimation(sky, rendering, lighting, requestFrame);
+  const atmosphere = createAtmosphereAnimation(sky, rendering, lighting, requestFrame);
   introduction = createIntroduction(root, view);
   updateDirections = createDirectionControls(root, view);
   updateDirections(view.state);
@@ -226,7 +226,7 @@ export async function startRoom(
     let passageMoving = false;
     for (const passage of passages) passageMoving = passage.update(seconds) || passageMoving;
     const moving = viewMoving || passageMoving;
-    animateSky(time);
+    atmosphere.advance(time);
     audio.updateCamera(camera);
     ui.setMoving(moving);
     computerInterface.update(time);
@@ -238,7 +238,7 @@ export async function startRoom(
       contributionsActive: !contributions.revealed,
     });
     frameMetrics?.end(moving);
-    return moving || precipitation || animation;
+    return atmosphere.finishFrame(precipitation) || moving || animation;
   }
   async function completeFrame(): Promise<void> {
     const completed = renderer.completedFrame();

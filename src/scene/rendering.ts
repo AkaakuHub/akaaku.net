@@ -59,6 +59,7 @@ export async function createRendering(
   if (skyPass.visible) await skyPass.prepare(renderer, frame.target);
   await display.prepare();
   return {
+    compact: renderer.profile.compact,
     weather,
     get skyVisible() {
       return skyPass.visible;
