@@ -3,7 +3,7 @@ import languageUrl from "../../../assets/icons/typescript.png?url";
 import type { BoardNotice } from "../notices";
 import type { PrintedPaper, PrintRequest, PrintResponse } from "./protocol";
 
-function createPrintWorker() {
+function createPrintWorker(textureSize: number) {
   const worker = new Worker(new URL("./print.worker.ts", import.meta.url), { type: "module" });
   const pending = new Map<
     number,
@@ -46,7 +46,7 @@ function createPrintWorker() {
       const id = nextId++;
       return new Promise((resolve, reject) => {
         pending.set(id, { resolve, reject });
-        const request: PrintRequest = { id, notices, stock, avatar, language, team };
+        const request: PrintRequest = { id, notices, stock, avatar, language, team, textureSize };
         const transfer = notices.flatMap(({ thumbnail }) => (thumbnail ? [thumbnail] : []));
         try {
           worker.postMessage(request, { transfer });
@@ -65,8 +65,8 @@ async function loadIcon(url: string): Promise<Blob> {
   return response.blob();
 }
 
-export function createPaperPrinter() {
-  const workers = [createPrintWorker(), createPrintWorker()];
+export function createPaperPrinter(textureSize: number) {
+  const workers = [createPrintWorker(textureSize), createPrintWorker(textureSize)];
   const languageReady = loadIcon(languageUrl);
   const teamReady = loadIcon(teamUrl);
   void languageReady.catch(() => {});

@@ -22,7 +22,7 @@ const fontReady = Promise.all([
   .catch((cause: unknown) => (cause instanceof Error ? cause : new Error(String(cause))));
 
 self.addEventListener("message", (event: MessageEvent<PrintRequest>) => {
-  const { id, notices, stock, avatar, language, team } = event.data;
+  const { id, notices, stock, avatar, language, team, textureSize } = event.data;
   void (async () => {
     const papers: PrintedPaper[] = [];
     let stockBitmap: ImageBitmap | undefined;
@@ -37,7 +37,9 @@ self.addEventListener("message", (event: MessageEvent<PrintRequest>) => {
       if (language) languageBitmap = await createImageBitmap(language);
       if (team) teamBitmap = await createImageBitmap(team);
       for (const notice of notices)
-        papers.push(printPaper(notice, stockBitmap, avatarBitmap, languageBitmap, teamBitmap));
+        papers.push(
+          printPaper(notice, stockBitmap, avatarBitmap, languageBitmap, teamBitmap, textureSize),
+        );
       const response: PrintResponse = { id, ok: true, papers };
       self.postMessage(response, { transfer: papers.map((paper) => paper.bitmap) });
     } catch (cause) {

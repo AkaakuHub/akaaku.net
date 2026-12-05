@@ -13,6 +13,7 @@ export interface PrintRequest {
   avatar: Blob | null;
   language: Blob | null;
   team: Blob | null;
+  textureSize: number;
 }
 
 export type PrintResponse =

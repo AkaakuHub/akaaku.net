@@ -11,6 +11,7 @@ import { prepareBoardFont, prepareBoardHeadingFont } from "./assets/typography";
 import { createPaperPrinter, type PaperPrinter } from "./scene/board/printing";
 import { renderingDiagnostics, renderingSession } from "./scene/rendering/session";
 import { RenderingUnavailableError } from "./scene/rendering/recovery";
+import { renderingProfile } from "./scene/quality";
 
 export async function startRoomPage(
   roomReady: Promise<typeof import("./main")>,
@@ -33,7 +34,7 @@ export async function startRoomPage(
   let assets: RoomAssetLoader | undefined;
   let printer: PaperPrinter | undefined;
   try {
-    printer = createPaperPrinter();
+    printer = createPaperPrinter(renderingProfile().paperTextureSize);
     const weatherReady = loadTokyoWeather();
     const avatarReady = loadProfileAvatar();
     assets = createRoomAssetLoader(pack, (summary) =>

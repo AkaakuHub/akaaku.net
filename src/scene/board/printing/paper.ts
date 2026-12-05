@@ -14,10 +14,11 @@ export function printPaper(
   avatar: ImageBitmap | null,
   language: ImageBitmap | null,
   team: ImageBitmap | null,
+  textureSize: number,
 ): PrintedPaper {
   const [sheetWidth, sheetHeight] = print.size;
   const canvas = new OffscreenCanvas(1, 1);
-  const density = 2048 / Math.max(sheetWidth, sheetHeight);
+  const density = textureSize / Math.max(sheetWidth, sheetHeight);
   canvas.width = Math.round(sheetWidth * density);
   canvas.height = Math.round(sheetHeight * density);
   const context = canvas.getContext("2d", { willReadFrequently: true });
