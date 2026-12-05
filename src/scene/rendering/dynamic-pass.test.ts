@@ -11,16 +11,17 @@ import type { Renderer } from "three/webgpu";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { DynamicSurfacePass } from "./dynamic-pass";
 
-function fixture(activateMonitor = true) {
+function fixture(activateFan = true) {
   const scene = new Scene();
   const camera = new PerspectiveCamera(62, 1, 0.05, 40);
   camera.position.z = 3;
   const monitor = new Mesh(new BoxGeometry(1, 1, 0.1), new MeshBasicMaterial());
+  const fan = new Mesh(new BoxGeometry(0.1, 0.1, 0.01), new MeshBasicMaterial());
   const contributions = new Group();
   const staticSurfaces = new Group();
-  scene.add(monitor, contributions, staticSurfaces);
-  const pass = new DynamicSurfacePass(monitor, [], contributions, scene, camera, staticSurfaces);
-  if (activateMonitor) pass.setActive(true, true);
+  scene.add(monitor, fan, contributions, staticSurfaces);
+  const pass = new DynamicSurfacePass(monitor, [fan], contributions, scene, camera, staticSurfaces);
+  if (activateFan) pass.setActive(true, true);
   const renderer = {
     autoClear: true,
     setRenderTarget: vi.fn<Renderer["setRenderTarget"]>(),
@@ -30,6 +31,7 @@ function fixture(activateMonitor = true) {
     scene,
     camera,
     monitor,
+    fan,
     contributions,
     staticSurfaces,
     pass,
@@ -64,12 +66,12 @@ describe("動く物体の描画", () => {
     expect(monitor.visible).toBe(true);
   });
 
-  it("停止中のPCも透過面より後に描くキャッシュへ残す", () => {
-    const { pass, monitor, contributions, renderer, target } = fixture();
+  it("点灯したモニターは透過面より後に描くキャッシュへ残す", () => {
+    const { pass, monitor, fan, contributions, renderer, target } = fixture();
     contributions.add(new Mesh(new BoxGeometry(), new MeshBasicMaterial()));
-    pass.setActive(false, true);
     renderer.render.mockImplementation(() => {
       expect(monitor.visible).toBe(true);
+      expect(fan.visible).toBe(false);
       expect(contributions.visible).toBe(false);
     });
     pass.renderStatic(renderer, target);
@@ -77,9 +79,9 @@ describe("動く物体の描画", () => {
     expect(contributions.visible).toBe(true);
   });
 
-  it("画面外なら追加の描画を行わない", () => {
-    const { scene, monitor, pass, renderer, target } = fixture();
-    monitor.position.x = 100;
+  it("モニターが画面内でもファンが画面外なら電源オンで追加の描画を行わない", () => {
+    const { scene, fan, pass, renderer, target } = fixture();
+    fan.position.x = 100;
     scene.updateMatrixWorld(true);
     pass.render(renderer, target);
     expect(renderer.render).not.toHaveBeenCalled();
@@ -99,10 +101,10 @@ describe("動く物体の描画", () => {
   });
 
   it("親が非表示の物体を描画しない", () => {
-    const { scene, monitor, pass, renderer, target } = fixture();
+    const { scene, fan, pass, renderer, target } = fixture();
     const parent = new Group();
     parent.visible = false;
-    parent.add(monitor);
+    parent.add(fan);
     scene.add(parent);
     scene.updateMatrixWorld(true);
     pass.render(renderer, target);
@@ -119,9 +121,9 @@ describe("動く物体の描画", () => {
   });
 
   it("親の向きや位置が変わったときは描画前の可視判定へ反映する", () => {
-    const { scene, monitor, pass } = fixture();
+    const { scene, fan, pass } = fixture();
     const parent = new Group();
-    parent.add(monitor);
+    parent.add(fan);
     scene.add(parent);
     expect(pass.visible).toBe(true);
     parent.position.x = 100;

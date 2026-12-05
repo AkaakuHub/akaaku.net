@@ -37,9 +37,8 @@ export class DynamicSurfacePass {
     this.contributionsActive = contributions;
     this.activeSurfaces.length = 0;
     this.cachedSurfaces.length = 0;
-    for (const surface of [this.monitor, ...this.fanSurfaces]) {
-      (computer ? this.activeSurfaces : this.cachedSurfaces).push(surface);
-    }
+    this.cachedSurfaces.push(this.monitor);
+    (computer ? this.activeSurfaces : this.cachedSurfaces).push(...this.fanSurfaces);
     (contributions ? this.activeSurfaces : this.cachedSurfaces).push(this.contributions);
     return true;
   }
