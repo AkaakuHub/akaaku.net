@@ -133,8 +133,7 @@ export async function createRendering(
       const autoClear = renderer.autoClear;
       renderer.autoClear = true;
       try {
-        display.setSize(input.width, input.height, moving);
-        display.render(input.texture, surfaces.revision, drawSky || compose);
+        display.render(input.texture, surfaces.revision, drawSky || compose, moving);
       } finally {
         renderer.autoClear = autoClear;
       }

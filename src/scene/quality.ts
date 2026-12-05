@@ -1,4 +1,5 @@
 const desktop = {
+  compact: false,
   pixelBudget: 1920 * 1080,
   maxDimension: 1920,
   motionPixelBudget: 650_000,
@@ -7,15 +8,17 @@ const desktop = {
   anisotropy: 4,
 };
 const mobile = {
-  pixelBudget: 1_500_000,
-  maxDimension: 1920,
-  motionPixelBudget: 220_000,
-  pixelRatio: 2,
-  shadowSize: 1024,
+  compact: true,
+  pixelBudget: 420_000,
+  maxDimension: 1152,
+  motionPixelBudget: 120_000,
+  pixelRatio: 1.25,
+  shadowSize: 512,
   anisotropy: 2,
 };
 
 const recovery = {
+  compact: false,
   pixelBudget: 650_000,
   maxDimension: 1920,
   motionPixelBudget: 220_000,
@@ -25,6 +28,6 @@ const recovery = {
 };
 
 export function renderingProfile(recovering = false) {
-  if (recovering) return recovery;
-  return window.matchMedia("(pointer: coarse)").matches ? mobile : desktop;
+  if (window.matchMedia("(pointer: coarse)").matches) return mobile;
+  return recovering ? recovery : desktop;
 }

@@ -1,11 +1,23 @@
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { renderingProfile } from "../quality";
 import { fitPixelBudget, renderingSize } from "./resolution";
 
 describe("移動中の描画画素数", () => {
-  it("移動中のスマホの縦画面を22万画素以内に収め、縦横比を維持する", () => {
-    const size = fitPixelBudget(780, 1688, 220_000, 1920);
-    expect(size.width * size.height).toBeLessThanOrEqual(220_000);
-    expect(Math.abs(size.width / size.height - 780 / 1688)).toBeLessThan(0.002);
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([false, true])("スマホの静止画と移動中に画素数を制限する（復旧=%s）", (recovering) => {
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
+    const profile = renderingProfile(recovering);
+    const still = renderingSize(390, 844, 3, profile);
+    const motion = fitPixelBudget(
+      still.width,
+      still.height,
+      profile.motionPixelBudget,
+      profile.maxDimension,
+    );
+    expect(still.width * still.height).toBeLessThanOrEqual(420_000);
+    expect(motion.width * motion.height).toBeLessThanOrEqual(120_000);
+    expect(Math.abs(motion.width / motion.height - 390 / 844)).toBeLessThan(0.002);
   });
   it("移動中のPC画面を65万画素以内に収め、縦横比を維持する", () => {
     const size = fitPixelBudget(2560, 1440, 650_000, 1920);

@@ -12,7 +12,6 @@ export function observeViewport(
 ): () => void {
   const container = canvas.parentElement;
   if (!container) throw new Error("部屋の表示領域が見つかりません。");
-  const compact = window.matchMedia("(pointer: coarse)");
   let pending = 0;
   let previousWidth = 0;
   let previousHeight = 0;
@@ -47,7 +46,6 @@ export function observeViewport(
   return () => {
     const observer = new ResizeObserver(scheduleResize);
     observer.observe(container);
-    compact.addEventListener("change", scheduleResize);
     window.addEventListener("resize", scheduleResize);
     scheduleResize();
   };
